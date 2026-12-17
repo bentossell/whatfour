@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src SCRIPT_HASHES"
+    />
+    <title>WhatFour · Offline converter</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #1c1c1a;
+        --surf: #f7f7f5;
+        --paper: #fcfcfc;
+        --secondary: #62625f;
+        --acc: #2456f5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #ededea;
+          --paper: #121212;
+          --surf: #222220;
+          --secondary: #a8a8a3;
+          --acc: #7c9dff;
+        }
+      }
+      body {
+        font: 16px/1.55 system-ui;
+        background: var(--paper);
+        color: var(--ink);
+        margin: 10vh auto;
+        max-width: 560px;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        margin: 24px 0;
+      }
+      input,
+      button {
+        border: none;
+        border-radius: 8px;
+        min-height: 44px;
+        font: inherit;
+        background: var(--surf);
+        color: var(--ink);
+        padding: 0 10px;
+      }
+      button {
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 100px;
+        padding: 0 20px;
+        cursor: pointer;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        box-shadow: 0 0 0 1px #8885;
+      }
+      p,
+      summary {
+        color: var(--secondary);
+      }
+      summary {
+        cursor: pointer;
+      }
+      output {
+        font:
+          16px/1.9 ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      pre {
+        font:
+          13px/1.6 ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      strong {
+        font-weight: 500;
+        color: var(--acc);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <strong style="display: inline-flex; width: 26px; vertical-align: middle"><!--LOGO--></strong>
+      WhatFour · Offline converter
+    </h1>
+    <p>
+      Enter a WhatFour link, four words, a full 11-character Plus Code, or latitude and longitude.
+      Everything runs on this device.
+    </p>
+    <form id="form">
+      <input
+        id="q"
+        aria-label="Address or coordinates"
+        value="salty.blackbird.flings.chocolates"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button>Find</button>
+    </form>
+    <output id="out"></output>
+    <p>
+      WhatFour v2 and v2g. Coordinates point to the centre of the cell. Populated v2 scenes reject
+      every other word order. Global v2g addresses reject any swap of two words, though other
+      reorderings can point elsewhere. Always check the location. Not for emergency use.
+    </p>
+    <details>
+      <summary>How it works &amp; credits</summary>
+      <pre id="spec"></pre>
+    </details>
+    <script>
+      /*CORE*/
+      const f = MapfoldV2(
+          MapfoldGlobal('WORDS_HERE'.trim().split(/\s+/)),
+          GRAMMAR_HERE,
+          'TILES_HERE',
+        ),
+        out = document.getElementById('out'),
+        q = document.getElementById('q');
+      function readLink(t) {
+        try {
+          return f.checked(decodeURIComponent(t.replace(/^(?:https?:\/\/[^\s#]*#|#)/i, '')));
+        } catch {
+          return null;
+        }
+      }
+      function find(e) {
+        e?.preventDefault();
+        const t = q.value.trim(),
+          m = t.match(/^(?:geo:)?\s*([+-]?\d+(?:\.\d+)?)\s*(?:,\s*|\s+)([+-]?\d+(?:\.\d+)?)$/i),
+          s = m ? f.encode(+m[1], +m[2]) : f.fromPlus(t) || f.decode(t) || readLink(t);
+        out.textContent = s
+          ? s.words +
+            '  ·  ' +
+            s.version +
+            '\n' +
+            s.lat.toFixed(7) +
+            ', ' +
+            s.lng.toFixed(7) +
+            '\n' +
+            s.plus
+          : 'No match. Check spelling and word order.';
+      }
+      q.oninput = () => (out.textContent = '');
+      document.getElementById('form').onsubmit = find;
+      function openFragment() {
+        if (location.hash) {
+          try {
+            q.value = decodeURIComponent(location.hash.slice(1));
+          } catch {
+            q.value = location.hash;
+          }
+        } else q.value = q.defaultValue;
+        find();
+      }
+      addEventListener('hashchange', openFragment);
+      openFragment();
+      document.getElementById('spec').textContent = SPEC_HERE;
+    </script>
+  </body>
+</html>

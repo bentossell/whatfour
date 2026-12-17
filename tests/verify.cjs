@@ -1,0 +1,201 @@
+const projectRoot = require('node:path').resolve(__dirname, '..');
+const { chromium } = require('playwright-core'),
+  { PNG } = require('pngjs'),
+  jsQR = require('jsqr'),
+  assert = require('node:assert/strict'),
+  fs = require('node:fs');
+const prod = process.argv.includes('--live'),
+  root = prod ? 'https://whatfour.org/' : 'file://' + projectRoot + '/dist/',
+  old = process.env.WHATFOUR_LEGACY_ORIGIN || 'https://example.invalid/',
+  sample = 'v2/salty.blackbird.flings.chocolates/9C3XGW4F+5RX',
+  oldTower = 'v1/bubbly.beavers.push.buttercups/9C3XGW4F+5RX',
+  v0 = 'v0/silver.river.paper.boat/9C3XGW4F+5RX',
+  v1 = 'v1/donkeys.pour.jet.prints/9C3XGV6G+HXX',
+  url = (n) => root + (prod ? n : n + '.html');
+const screenshotDir = projectRoot + '/checks/';
+fs.mkdirSync(screenshotDir, { recursive: true });
+function scan(b) {
+  const img = PNG.sync.read(b);
+  return jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data;
+}
+(async () => {
+  const b = await chromium.launch({
+    channel: 'chrome',
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    const c = await b.newContext({
+      viewport: { width: 1280, height: 840 },
+      permissions: ['clipboard-read', 'clipboard-write'],
+    });
+    c.setDefaultTimeout(10500);
+    const p = await c.newPage(),
+      errors = [];
+    p.on('pageerror', (e) => {
+      console.error(e);
+      errors.push(e.message);
+    });
+    const snap = async (n) => {
+      await p.evaluate(() => document.fonts.ready);
+      await p.screenshot({ path: screenshotDir + n + '.png', fullPage: true });
+    };
+    const file = prod ? root : url('index');
+    for (const name of ['embed', 'pin']) {
+      const gps = name === 'pin';
+      await p.goto(url(name));
+      await p.waitForSelector('#webExample img');
+      await c.setOffline(true);
+      await snap(name);
+      assert.equal(await p.evaluate(() => typeof Fourfold), gps ? 'undefined' : 'function');
+      assert.equal(await p.evaluate(() => typeof codec), gps ? 'undefined' : 'object');
+      await p.click('#webCopy');
+      const code = await p.evaluate(() => navigator.clipboard.readText());
+      assert.equal(code, await p.inputValue('#webSource'));
+      assert(!/[\r\n]|<script|<iframe/.test(code));
+      assert.equal(code.includes('whatfour.org/#' + sample), !gps);
+      const q = await c.newPage();
+      await q.setContent(code);
+      assert.equal(await q.locator('details a').count(), 4);
+      await q.click('summary');
+      assert.equal(await scan(await q.locator('img').screenshot()), 'geo:51.5054875,-0.0753906');
+      await q.close();
+      const input = async (t, valid) => {
+        await p.fill('#pin', t);
+        await p.click('#pinForm button');
+        assert.equal(await p.isVisible('#outputArea'), valid, t);
+      };
+      await input('salty.blackbird.flings', false);
+      await input(old + '#' + v0, !gps);
+      await input('#' + oldTower, !gps);
+      if (!gps) assert((await p.inputValue('#webSource')).includes('#' + oldTower));
+      await input('#' + sample, !gps);
+      await input('#' + sample.replace('v2', 'v1'), false);
+      await input('#' + sample.replace('5RX', '5R2'), false);
+      await input('https://whatfour.org/#' + v1, !gps);
+      await input('9C3XGW4F+5RX', !gps);
+      await input('95,4', false);
+      await input('geo:-33.8567891,151.2153472', true);
+      assert.equal(
+        scan(await p.locator('#webExample img').screenshot()),
+        'geo:-33.8567891,151.2153472',
+      );
+      await p.fill('#webName', 'a<&"<script>');
+      assert(!(await p.inputValue('#webSource')).includes('<script>'));
+      await p.click('[data-mode=button]');
+      await p.selectOption('#webMapApp', { index: 1 });
+      assert((await p.inputValue('#webSource')).includes('maps.apple.com'));
+      await p.click('[data-mode=link]');
+      assert(!(await p.inputValue('#webSource')).includes('style='));
+      await p.click('[data-page=examples]');
+      await p.click('#exampleTabs button:last-child');
+      await p.click('#useExample');
+      assert(await p.isVisible('#webExample img'));
+      for (const width of [320, 390, 768, 1024, 1280, 1600]) {
+        await p.setViewportSize({ width, height: 844 });
+        await p.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (width === 390) await snap(name + '-mobile');
+      }
+      await c.setOffline(false);
+      console.log(name, 'passed: clipboard, inputs, QR, offline, breakpoints');
+    }
+    await p.goto(url('offline'));
+    await c.setOffline(true);
+    for (const s of [sample, v0, v1, oldTower]) {
+      await p.fill('#q', s.split('/')[1]);
+      await p.press('#q', 'Enter');
+      assert((await p.innerText('#out')).includes(s.split('/')[2]));
+    }
+    for (const t of ['https://whatfour.org/#' + sample, '9C3XGW4F+5RX', '51.505476, -0.075405']) {
+      await p.fill('#q', t);
+      await p.press('#q', 'Enter');
+      assert((await p.innerText('#out')).includes(sample.split('/')[1]));
+    }
+    for (const t of [
+      sample.replace('5RX', '5R2'),
+      sample.replace('v2', 'v1'),
+      'blackbird.salty.flings.chocolates',
+    ]) {
+      await p.fill('#q', t);
+      await p.press('#q', 'Enter');
+      assert((await p.innerText('#out')).includes('No match'));
+    }
+    await c.setOffline(false);
+    console.log('Offline v0, v1 and v2 passed');
+    await p.setViewportSize({ width: 1280, height: 840 });
+    await p.goto(file);
+    await p.waitForFunction(() => ready);
+    await p.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 19000 });
+    await snap('finder');
+    await p.click('#toWeb');
+    await p.waitForSelector('#webExample img');
+    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
+    await p.click('#webClose');
+    await p.click('#shareBtn');
+    if (prod) assert((await p.innerText('#draft')).includes('https://whatfour.org/#' + sample));
+    await p.click('[data-view=cardtab]');
+    await p.waitForSelector('#png');
+    const data = await p.getAttribute('#png', 'src');
+    const png = Buffer.from(data.split(',')[1], 'base64');
+    fs.writeFileSync(screenshotDir + 'printed.png', png);
+    assert.equal(scan(png), 'geo:51.5054875,-0.0753906');
+    await p.keyboard.press('Escape');
+    for (const name of ['data/scenes-v1.json', 'data/english-v0.txt'])
+      assert.equal(await p.evaluate((n) => ARCHIVE.files[n], name), fs.readFileSync(name, 'utf8'));
+    assert.equal(
+      await p.locator('#codec').textContent(),
+      fs.readFileSync('src/core.js', 'utf8') + '\n' + fs.readFileSync('src/scenes.js', 'utf8'),
+    );
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto('about:blank');
+    await p.goto(file + '#' + v1);
+    await p.waitForFunction(() => ready && receiving && map.areTilesLoaded(), null, {
+      timeout: 19500,
+    });
+    await snap('recipient');
+    assert((await p.innerText('#receiverTop')).includes('WhatFour'));
+    await p.click('#entrance');
+    await p.waitForTimeout(700);
+    await p.mouse.click(95, 194);
+    assert.equal(await p.evaluate(() => selected.plus), '9C3XGV6G+HXX');
+    await p.click('#doorGo');
+    assert.equal(await p.locator('#routeList a').count(), 3);
+    await p.keyboard.press('Escape');
+    await p.goto(file + '#' + sample);
+    await p.waitForFunction(() => receiving && selected.version === 'v2');
+    assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
+    assert.equal(await p.evaluate(() => fullLink(selected)), 'https://whatfour.org/#' + sample);
+    await p.goto(file + '#' + sample.replace('5RX', '5R2'));
+    await p.waitForSelector('#move[open]');
+    assert.equal(await p.evaluate(() => receiving), false);
+    await p.goto(file + '#' + v0);
+    await p.waitForFunction(() => receiving && selected.words === 'silver.river.paper.boat');
+    await p.goto(file + '#v1/silver.river.paper.boat/9C3XGW4F+5RX');
+    await p.waitForSelector('#move[open]');
+    assert.equal(await p.evaluate(() => receiving), false);
+    await p.goto('about:blank');
+    await p.goto(file);
+    await p.click('#shareBtn');
+    await p.click('#embed');
+    await p.waitForSelector('#webExample img');
+    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
+    console.log(
+      'Map, archived data and codecs, card QR, recipient, immutable pin, v0/v1/v2 and invalid links passed',
+    );
+    if (prod && process.env.WHATFOUR_LEGACY_ORIGIN) {
+      for (const s of [v0, v1, oldTower, sample]) {
+        await p.goto(old + '#' + s);
+        await p.waitForFunction((w) => receiving && selected.words === w, s.split('/')[1]);
+        assert.equal(await p.evaluate(() => selected.plus), s.split('/')[2]);
+      }
+      console.log('Legacy origin v0, v1 and v2 passed');
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS', root);
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

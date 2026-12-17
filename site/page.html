@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--CSP-->
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>WhatFour · Share a location</title>
+    <!--HEAD-->
+    <style>
+      /*MAPCSS*/
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="searchbar">
+        <button class="brand" id="brand" aria-label="About WhatFour">
+          <!--LOGO-->
+          <span>WhatFour</span>
+        </button>
+        <form id="search" role="search">
+          <div id="field">
+            <i data-i="search"></i>
+            <input
+              id="q"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-label="Search for a place, four words, coordinates or a Plus Code"
+              placeholder="Place, four words or coordinates"
+              enterkeyhint="search"
+            />
+            <button id="submit" aria-label="Search"><i data-i="arrow"></i></button>
+          </div>
+          <div id="results" aria-live="polite"></div>
+        </form>
+        <button id="moveBtn" class="ico" aria-label="Import a map pin" title="Import a map pin">
+          <i data-i="transfer"></i>
+        </button>
+      </div>
+      <nav>
+        <button class="plain" id="toWeb">
+          <i data-i="html"></i>
+          Embed
+        </button>
+        <button class="plain" id="saveBtn">
+          <i data-i="file"></i>
+          Make a card
+        </button>
+        <button class="plain" id="aboutBtn" aria-label="About WhatFour">
+          <i data-i="info"></i>
+          <span>About</span>
+        </button>
+      </nav>
+    </header>
+    <div id="fallback">
+      <div>
+        <h2 id="fallbackTitle">Loading map…</h2>
+        <p id="fallbackText"></p>
+      </div>
+    </div>
+    <div id="map" aria-label="Choose a spot on the map" hidden></div>
+    <aside class="tools">
+      <div>
+        <button class="ico" id="locate" title="Find me" aria-label="Find me">
+          <i data-i="gps"></i>
+        </button>
+        <button class="ico" id="sat" title="Satellite" aria-label="Satellite" aria-pressed="false">
+          <i data-i="layers"></i>
+        </button>
+      </div>
+      <div class="zoom">
+        <button id="zoomIn" class="ico" title="Zoom in" aria-label="Zoom in">
+          <i data-i="plus"></i>
+        </button>
+        <button id="zoomOut" class="ico" title="Zoom out" aria-label="Zoom out">
+          <i data-i="minus"></i>
+        </button>
+      </div>
+    </aside>
+    <main id="card" aria-live="polite">
+      <div class="place">
+        <i data-i="pin"></i>
+        <span id="name"></span>
+        <button id="editTitle" class="ico" aria-label="Name this spot" title="Name this spot">
+          <i data-i="pencil"></i>
+        </button>
+      </div>
+      <div class="main">
+        <button id="words" class="phrase" title="Copy four words"></button>
+        <button id="qr" class="qr" title="Show GPS QR code" aria-label="Show GPS QR code">
+          <canvas id="code"></canvas>
+        </button>
+      </div>
+      <p id="accuracy" hidden></p>
+      <div class="row actions">
+        <button class="btn primary" id="shareBtn">
+          <i data-i="share"></i>
+          Share spot
+        </button>
+        <button class="btn" id="goBtn">
+          <i data-i="dir"></i>
+          Directions
+        </button>
+      </div>
+      <button id="meta" aria-expanded="false" aria-controls="technical">
+        <span id="decimals"></span>
+        <div id="detailsBtn">
+          Details
+          <i data-i="down"></i>
+        </div>
+      </button>
+      <div id="technical" class="data" hidden>
+        <button id="coords" class="value">
+          <i data-i="gps"></i>
+          <span></span>
+          <i data-i="copy"></i>
+        </button>
+        <button id="olc" class="value">
+          <i data-i="grid"></i>
+          <span></span>
+          <i data-i="copy"></i>
+        </button>
+        <button class="value" id="printCard">
+          <i data-i="file"></i>
+          <span>Make a card</span>
+          <i data-i="arrow"></i>
+        </button>
+      </div>
+    </main>
+    <dialog id="move">
+      <div class="head">
+        <h2>Import a map pin</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <p id="guidance"></p>
+      <form id="moveForm">
+        <label for="moveInput" class="label">Coordinates, map pin link, geo: URI or Plus Code</label>
+        <div class="row">
+          <input
+            class="input"
+            id="moveInput"
+            placeholder="51.50548, -0.07540"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="btn primary">Find pin</button>
+        </div>
+        <p id="moveError" class="error" hidden></p>
+      </form>
+      <p class="hint">
+        Pin links need explicit coordinates from Apple Maps, Google Maps or OpenStreetMap. No short
+        links.
+      </p>
+      <div id="moveActions">
+        <hr class="line" />
+        <button class="option" id="useGPS">
+          <i data-i="gps"></i>
+          I’m at the spot now
+        </button>
+        <button class="option" id="byHand">
+          <i data-i="pin"></i>
+          Choose it on the map
+        </button>
+        <button id="byName" class="option">
+          <i data-i="search"></i>
+          Find it by place name
+        </button>
+      </div>
+    </dialog>
+    <!--WEBSITE-->
+    <dialog id="send" aria-label="Share a spot">
+      <div class="head">
+        <h2>Share this spot</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <div id="sendtabs">
+        <button data-view="linktab">Message</button>
+        <button data-view="cardtab">Card</button>
+        <button data-view="qrtab">QR code</button>
+      </div>
+      <section id="linktab">
+        <div id="draft"></div>
+        <p class="hint">Includes a map link and GPS coordinates. No WhatFour account or app needed.</p>
+        <div class="row">
+          <button class="btn primary" id="copyAll">
+            <i data-i="copy"></i>
+            Copy message
+          </button>
+          <button class="btn" id="native">
+            <i data-i="share"></i>
+            Send
+          </button>
+        </div>
+        <div id="extras">
+          <hr class="line" />
+          <button class="option" id="receiveBtn">
+            <i data-i="pin"></i>
+            Preview recipient view
+            <i data-i="arrow"></i>
+          </button>
+          <button class="option" id="copyLink">
+            <i data-i="link"></i>
+            Copy WhatFour link
+          </button>
+          <button class="option" id="embed">
+            <i data-i="html"></i>
+            Add to your website
+            <i data-i="arrow"></i>
+          </button>
+          <button class="option" id="filePin">
+            <i data-i="download"></i>
+            Save pin as GeoJSON
+          </button>
+          <button class="option" id="email">
+            <i data-i="mail"></i>
+            Email directions
+          </button>
+        </div>
+      </section>
+      <section id="cardtab" hidden>
+        <img id="png" alt="Location card with the exact GPS pin and QR code" />
+        <div class="row">
+          <input
+            id="titleInput"
+            aria-label="Spot name"
+            placeholder="Name this spot"
+            class="input"
+            maxlength="48"
+          />
+        </div>
+        <div class="row">
+          <textarea
+            id="note"
+            rows="2"
+            aria-label="Arrival instructions"
+            placeholder="Add a hint, e.g. use the blue gate"
+            class="input"
+            maxlength="72"
+          ></textarea>
+        </div>
+        <input type="file" id="picture" hidden accept="image/jpeg,image/png,image/webp" />
+        <button id="photoBtn" class="option photo">
+          <i data-i="camera"></i>
+          <span>Add an entrance photo</span>
+        </button>
+        <div class="row">
+          <button class="btn primary" id="download">
+            <i data-i="download"></i>
+            Save card
+          </button>
+          <button class="btn" id="print">
+            <i data-i="print"></i>
+            Print / PDF
+          </button>
+        </div>
+        <p class="hint">
+          The photo stays on the card. The QR holds GPS coordinates, not a website link.
+        </p>
+      </section>
+      <section id="qrtab" hidden>
+        <div id="qrOnly"><img alt="Scan for GPS coordinates" id="largeQR" /></div>
+        <p class="hint">
+          Scan to get the coordinates, even if WhatFour disappears. Some cameras display them as text.
+        </p>
+        <div class="row">
+          <button class="btn primary" id="saveQR">
+            <i data-i="download"></i>
+            Save QR
+          </button>
+          <button class="btn" id="copyGeo">Copy geo: URI</button>
+        </div>
+      </section>
+    </dialog>
+    <section id="receiver" aria-label="Shared location" hidden>
+      <div id="receiverTop">
+        <div class="brand">
+          <!--LOGO-->
+          WhatFour
+        </div>
+        <button id="newSpot">
+          <i data-i="plus"></i>
+          New spot
+        </button>
+      </div>
+      <div id="dock">
+        <div id="viewOptions">
+          <div role="group" aria-label="Map scale" id="viewSwitch">
+            <button id="street" aria-pressed="true">Street</button>
+            <button id="entrance" aria-pressed="false">Entrance</button>
+          </div>
+          <button id="distance" aria-label="Show my distance to the pin" title="How close am I?">
+            <i data-i="gps"></i>
+          </button>
+        </div>
+        <section id="doorSheet" aria-labelledby="doorTitle">
+          <div id="doorHeading">
+            <i data-i="pin"></i>
+            <span id="doorTitle"></span>
+            <span id="proximity" role="status" hidden></span>
+          </div>
+          <p id="doorNote" hidden></p>
+          <button id="doorWords" class="phrase" title="Copy four words"></button>
+          <div class="row">
+            <button class="btn primary" id="doorGo">
+              <i data-i="dir"></i>
+              Directions
+            </button>
+            <button class="btn" id="showQR" aria-label="View QR code">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM13 13h3v3h-3zM20 13v4m-7 3h3m3 0h2v-1M12 4v2M4 12h2"
+                />
+              </svg>
+            </button>
+          </div>
+          <div id="backups">
+            <button id="doorGPS" title="Copy coordinates">
+              <i data-i="gps"></i>
+              <span></span>
+            </button>
+            <button id="doorPlus" title="Copy Plus Code">
+              <i data-i="grid"></i>
+              <span></span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <dialog class="choice" id="doorRoutes" aria-label="Choose maps app">
+      <div class="head">
+        <h2>Directions</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <div id="routeList"></div>
+      <button class="option" id="doorCopy">
+        Copy coordinates
+        <i data-i="copy"></i>
+      </button>
+    </dialog>
+    <dialog class="choice" id="routeQR" aria-label="Location QR">
+      <div class="head">
+        <h2>Scan for coordinates</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <img id="doorQR" alt="GPS QR code" />
+      <button class="btn primary wide" id="downloadGPS">Save QR code</button>
+    </dialog>
+
+    <dialog id="guard">
+      <div class="head">
+        <h2>Check the word order</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <p>
+        These words in another order can lead to a different place. Compare this Plus Code with the
+        original, or check the map before travelling.
+      </p>
+      <div id="confirmWords"></div>
+      <div id="guardCode"></div>
+      <div class="row">
+        <button id="guardEdit" class="btn">Edit words</button>
+        <button id="guardMap" class="btn primary">View on map</button>
+      </div>
+    </dialog>
+    <dialog id="directions">
+      <div class="head">
+        <h2>Open in maps</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <div id="maps"></div>
+    </dialog>
+    <dialog id="about" aria-labelledby="aboutTitle">
+      <div class="head">
+        <h2 id="aboutTitle">About WhatFour</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <p>
+        Pick a spot and get four words. Save the card and you can find the spot even if WhatFour
+        disappears. The QR code holds the coordinates, not a link to this site.
+      </p>
+      <p>
+        WhatFour is a free, non-commercial project by
+        <a href="https://www.bentossell.com/" target="_blank" rel="noopener noreferrer">Ben Tossell</a>
+        . No ads, accounts or subscriptions.
+      </p>
+      <p class="caution">
+        Check the pin before travelling. A misheard word can take you somewhere else. Share the full link
+        or card when you can. Don’t use WhatFour for emergencies.
+      </p>
+      <button id="offline" class="option">
+        <i data-i="download"></i>
+        Save the offline converter
+      </button>
+      <button id="specBtn" class="option">
+        <i data-i="file"></i>
+        Specification, code &amp; word lists
+      </button>
+      <a
+        class="option button"
+        href="https://github.com/bentossell/whatfour"
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        <i data-i="out"></i>
+        Source code on GitHub
+      </a>
+      <details>
+        <summary>How do four words describe a place?</summary>
+        <p>
+          WhatFour gives each cell in the
+          <a href="https://github.com/google/open-location-code" target="_blank" rel="noopener noreferrer">
+            Plus Code
+          </a>
+          grid a four-word address. At this precision a cell is about 2.8 m tall and up to 3.5 m across.
+          The coordinates mark its centre. Your phone’s GPS can be less precise.
+        </p>
+        <p>
+          Every cell has an original address (v0). Where possible, WhatFour now gives you a four-word
+          scene with a fixed order (v2). Tower Bridge is
+          <strong>salty.blackbird.flings.chocolates</strong>
+          . Its earlier scene (v1),
+          <strong>bubbly.beavers.push.buttercups</strong>
+          , still takes you to the same spot.
+        </p>
+        <button id="switchWords" class="option" hidden></button>
+        <button id="switchOlder" class="option" hidden></button>
+        <p>
+          The new scenes cover about 91% of the world’s population in a
+          <a
+            href="https://doi.org/10.2905/2ff68a52-5b5b-4a22-8f40-c41da8332cfe"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            2025 population model
+          </a>
+          . That’s a share of people, not land. Elsewhere you’ll see the earlier scene or original words.
+          Saved addresses keep their meanings.
+        </p>
+      </details>
+      <details>
+        <summary>What if I say it wrong?</summary>
+        <p>
+          Each word in a v2 scene has its own position. Rearrange them and the address won’t work. Older
+          v0 and v1 addresses can point somewhere else if you reorder the words. A shared link checks the
+          words against a separate Plus Code.
+        </p>
+        <p>
+          Over the phone, ask for the town or a nearby landmark and read the words back. Even similar
+          sounds in the same town can point to different places. Don’t guess a correction.
+        </p>
+      </details>
+      <details>
+        <summary>Can I build my own version?</summary>
+        <p>
+          Yes. You can build a compatible tool, even a commercial one, without asking us or using our
+          servers. WhatFour itself stays free and non-commercial.
+        </p>
+        <p>
+          The
+          <a href="https://github.com/bentossell/whatfour" target="_blank" rel="noopener noreferrer">
+            source code
+          </a>
+          is open. Our software uses Apache 2.0. Our original specification and vocabulary contributions
+          use CC0. The population indexes require attribution under CC BY 4.0. See the
+          <a
+            href="https://github.com/bentossell/whatfour/blob/main/RIGHTS.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            licences and credits
+          </a>
+          .
+        </p>
+        <p>
+          This is a public specification, not a ratified standard. You can
+          <a
+            href="https://github.com/bentossell/whatfour/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            propose a change
+          </a>
+          or volunteer to preserve a copy. We still need independent maintainers and archive custodians.
+        </p>
+      </details>
+      <details>
+        <summary>What stays on my device?</summary>
+        <p>
+          The words, coordinates and QR code are calculated on your device. The saved converter needs no
+          internet. The map and search do. OpenFreeMap or Esri sees the area in view. Photon receives
+          place searches. There are no WhatFour analytics.
+        </p>
+        <p>
+          The part after # in a shared link isn’t sent in the page request. Anyone with the link or card
+          can see your location pin. Opening directions shares the destination with your chosen map
+          service.
+        </p>
+      </details>
+      <details>
+        <summary>Can I bring an existing address?</summary>
+        <p>
+          Copy the coordinates or share a pin from Apple Maps, Google Maps or OpenStreetMap. Make sure
+          the link contains a specific point, not just a map view.
+        </p>
+        <button class="option" id="import">
+          <i data-i="transfer"></i>
+          Import a map pin
+        </button>
+      </details>
+      <details>
+        <summary>On your website</summary>
+        <a class="option button" href="https://whatfour.org/embed">
+          <i data-i="html"></i>
+          Build a card, button or link
+        </a>
+        <a class="option button" href="https://whatfour.org/pin">
+          <i data-i="gps"></i>
+          Use GPS coordinates only
+        </a>
+      </details>
+    </dialog>
+    <dialog id="spec">
+      <div class="head">
+        <h2>WhatFour v0, v1 &amp; v2</h2>
+        <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <p>
+        Save all three address formats, the JavaScript and Python readers, tests, licences and change
+        rules. The full website source is also on
+        <a href="https://github.com/bentossell/whatfour" rel="noopener noreferrer" target="_blank">
+          GitHub
+        </a>
+        .
+      </p>
+      <button class="option" id="getArchive">
+        <i data-i="download"></i>
+        Save preservation copy (JSON)
+      </button>
+      <hr class="line" />
+      <button class="option" id="getWords">
+        <i data-i="download"></i>
+        Original word list (v0)
+      </button>
+      <button class="option" id="getScenes">
+        <i data-i="download"></i>
+        Scene lists &amp; tile index (v1)
+      </button>
+      <button class="option" id="getGrammar">
+        <i data-i="download"></i>
+        Scene grammar (v2)
+      </button>
+      <button class="option" id="getTiles">
+        <i data-i="download"></i>
+        Tile index (v2)
+      </button>
+      <button class="option" id="getCore">
+        <i data-i="download"></i>
+        Reference code
+      </button>
+      <pre id="src"></pre>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+    <script id="codec">/*CORE*/</script>
+    <script id="paired">/*PAIRED*/</script>
+    <script>
+      /*QRLIB*/
+    </script>
+    <script>
+      /*MAPLIB*/
+    </script>
+    <script>
+      /*APPLICATION*/
+    </script>
+  </body>
+</html>

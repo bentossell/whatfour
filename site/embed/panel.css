@@ -1,0 +1,237 @@
+dialog#website {
+  padding: 24px;
+  width: min(868px, 100% - 32px);
+  max-width: calc(100% - 28px);
+  max-height: 92dvh;
+}
+#website .webHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 20px;
+}
+#website h2 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+#webClose {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  margin: -5px;
+}
+#webClose:hover {
+  background: var(--track);
+}
+.webGrid {
+  display: grid;
+  grid-template-columns: minmax(246px, 0.78fr) minmax(350px, 1.22fr);
+}
+dialog .webGrid {
+  gap: 30px;
+}
+.webFields,
+.webOutput {
+  min-width: 0;
+}
+.webModes {
+  display: flex;
+  border-radius: 999px;
+  background: var(--track);
+  padding: 3px;
+  gap: 2px;
+  margin: 0 0 18px;
+}
+.webModes button {
+  flex: 1;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0 10px;
+}
+.webModes button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--low);
+  font-weight: 500;
+}
+.webFields label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.webFields input[type='text'],
+.webFields textarea,
+.webFields select,
+#webSource {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  font:
+    400 15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 8px;
+  border: 0;
+  background: var(--paper);
+  margin-bottom: 16px;
+  resize: vertical;
+}
+.webFields input[type='text']:focus,
+.webFields textarea:focus {
+  box-shadow: 0 0 0 1px var(--quiet);
+}
+.webFields label:has(input[type='checkbox']) {
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0;
+}
+.webFields input[type='checkbox'] {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin: 0;
+}
+.webFields select {
+  min-height: 42px;
+}
+.webChecks {
+  padding-top: 1px;
+}
+#webExample {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--soft);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+dialog #webExample {
+  min-height: 240px;
+  padding: 20px;
+}
+#webExample[data-surface='day'] {
+  background: var(--preview-day, #f3f2ee);
+  color: #1c1c1a;
+}
+#webExample[data-surface='night'] {
+  background: #111212;
+  color: #fff;
+}
+#webExample a {
+  color: inherit;
+}
+#webExample summary::-webkit-details-marker {
+  display: none;
+}
+#webExample summary:hover {
+  opacity: 0.9;
+}
+#webHelp {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 14px 0;
+  color: var(--muted);
+}
+.webActions {
+  display: flex;
+  gap: 10px;
+}
+.webActions .btn {
+  min-height: 42px;
+  flex: 1;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.webActions button svg {
+  width: 16px;
+  height: 16px;
+}
+#webCode {
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#webCode summary {
+  cursor: pointer;
+  user-select: none;
+}
+#webSize {
+  float: right;
+  font: 11px/20px var(--mono);
+}
+#webSource {
+  font: 12px/1.6 var(--mono);
+  padding: 12px;
+  color: var(--muted);
+  height: 108px;
+  margin: 10px 0 0;
+}
+@media (max-width: 730px) {
+  dialog#website {
+    padding: 18px;
+  }
+  .webGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog .webGrid {
+    gap: 18px;
+  }
+  .webFields input[type='text'],
+  .webFields textarea,
+  .webFields select {
+    font-size: 16px;
+  }
+  .webChecks {
+    display: flex;
+    gap: 2px 16px;
+    flex-wrap: wrap;
+  }
+  dialog #webExample {
+    padding: 10px;
+    min-height: 116px;
+  }
+  .webModes {
+    margin-bottom: 14px;
+  }
+  #website .webHead {
+    margin-bottom: 14px;
+  }
+  .webFields textarea {
+    margin-bottom: 8px;
+  }
+  #webHelp {
+    margin: 10px 0;
+  }
+  .webActions .btn {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 385px) {
+  dialog #webExample {
+    padding: 4px;
+  }
+  .webActions .btn {
+    font-size: 13px;
+  }
+  dialog#website {
+    padding: 14px;
+  }
+  .webActions {
+    gap: 6px;
+  }
+}

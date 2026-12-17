@@ -1,0 +1,65 @@
+<dialog id="website" aria-labelledby="webTitle">
+  <div class="webHead">
+    <h2 id="webTitle">Add to your website</h2>
+    <button id="webClose" aria-label="Close" type="button"><i data-i="x"></i></button>
+  </div>
+  <div class="webGrid">
+    <section class="webFields">
+      <div class="webModes" role="group" aria-label="Style">
+        <button data-mode="card" aria-pressed="true">Card</button>
+        <button data-mode="button" aria-pressed="false">Button</button>
+        <button data-mode="link" aria-pressed="false">Link</button>
+      </div>
+      <label for="webName">Place or entrance</label>
+      <input type="text" id="webName" maxlength="60" placeholder="Garden gate" />
+      <div id="webCardFields">
+        <label for="webHint">Arrival note</label>
+        <textarea rows="2" id="webHint" maxlength="100" placeholder="Look for the blue gate."></textarea>
+        <div class="webChecks">
+          <label data-address-only>
+            <input type="checkbox" id="webWords" checked />
+            Four words &amp; pin link
+          </label>
+          <label>
+            <input type="checkbox" id="webQR" checked />
+            QR code
+          </label>
+        </div>
+      </div>
+      <div id="webAppRow" hidden>
+        <label for="webMapApp">Get directions in</label>
+        <select id="webMapApp">
+          <option>Google Maps</option>
+          <option>Apple Maps</option>
+        </select>
+      </div>
+      <label id="themeRow">
+        <input type="checkbox" id="webDark" />
+        Dark background
+      </label>
+    </section>
+    <section class="webOutput">
+      <div id="webExample"></div>
+      <p id="webHelp">
+        Paste into a custom HTML block. Nothing loads from WhatFour. Map links open when clicked.
+      </p>
+      <div class="webActions">
+        <button class="btn primary" id="webCopy">
+          <i data-i="copy"></i>
+          <span>Copy HTML</span>
+        </button>
+        <button class="btn" id="webSave">
+          <i data-i="download"></i>
+          Save HTML
+        </button>
+      </div>
+      <details id="webCode">
+        <summary>
+          View HTML
+          <span id="webSize"></span>
+        </summary>
+        <textarea readonly aria-label="HTML to paste" spellcheck="false" id="webSource"></textarea>
+      </details>
+    </section>
+  </div>
+</dialog>

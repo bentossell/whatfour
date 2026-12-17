@@ -1,0 +1,9 @@
+node_modules/
+dist/
+checks/
+.vercel/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+.ruff_cache/

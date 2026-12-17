@@ -1,0 +1,15 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -0.0753906,
+      51.5054875
+    ]
+  },
+  "properties": {
+    "name": "Tower Bridge",
+    "note": "",
+    "geo": "geo:51.5054875,-0.0753906"
+  }
+}

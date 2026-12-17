@@ -1,0 +1,111 @@
+@media (max-width: 730px) {
+  .wrap {
+    padding: 20px 16px 44px;
+  }
+  .mast {
+    padding-bottom: 14px;
+  }
+  .wordmark {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .pages {
+    gap: 13px;
+  }
+  .pages button {
+    font-size: 13px;
+  }
+  .intro {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .intro a {
+    display: inline-block;
+    margin-top: 8px;
+  }
+  .intro p {
+    font-size: 14px;
+  }
+  .intro h1 {
+    font-size: 22px;
+  }
+  main {
+    margin-top: 18px;
+  }
+  #website {
+    padding: 16px;
+  }
+  .pinForm {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding-bottom: 16px;
+    margin-bottom: 14px;
+  }
+  .pinForm label {
+    width: 100%;
+  }
+  .pinForm input {
+    flex: 1;
+  }
+  .webGrid {
+    gap: 16px;
+  }
+  #webExample {
+    padding: 8px;
+    min-height: 112px;
+  }
+  .tabs button {
+    padding: 0 10px;
+  }
+  .sample {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 16px;
+    gap: 24px;
+  }
+  .sample > div {
+    width: 100%;
+  }
+  .sample .business {
+    font-size: 27px !important;
+    margin-top: 4px;
+  }
+  .sample .detail {
+    margin-top: 10px;
+  }
+  .sample .emblem {
+    width: 100px;
+  }
+  .sample .small {
+    margin-top: 8px;
+  }
+  .footnote {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tabs {
+    margin: 16px auto;
+  }
+}
+@media (max-width: 370px) {
+  .pages {
+    gap: 9px;
+  }
+  .pages button {
+    font-size: 12px;
+  }
+  .wordmark {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .wordmark svg {
+    width: 18px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #website {
+    padding: 12px;
+  }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src SCRIPT_HASHES; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>WhatFour · <!--TITLE--></title>
+    <!--HEAD-->
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="mast">
+        <div class="wordmark" id="logo">
+          <!--LOGO-->
+          WhatFour
+        </div>
+        <nav class="pages" aria-label="Pages">
+          <button data-page="builder">Builder</button>
+          <button data-page="examples">Examples</button>
+        </nav>
+      </div>
+      <main id="builder">
+        <div class="intro">
+          <div>
+            <h1><!--INTRO--></h1>
+            <p>One line of HTML. No scripts, accounts or API keys.</p>
+          </div>
+          <!--PICK-->
+        </div>
+        <!--PANEL-->
+        <div class="footnote">
+          <p><!--HELP--></p>
+          <a id="verifyPin" href="#" rel="noopener noreferrer" target="_blank">Check pin ↗</a>
+        </div>
+      </main>
+      <main id="examples" hidden>
+        <div class="intro">
+          <div>
+            <h1>On someone else’s website</h1>
+            <p>Try Directions. All three examples use the same HTML generator.</p>
+          </div>
+        </div>
+        <div class="tabs" id="exampleTabs" role="group" aria-label="Example venues"></div>
+        <div class="sample frame" id="sample">
+          <div>
+            <div id="art"></div>
+            <h2 class="business" id="business"></h2>
+            <p class="detail" id="detail"></p>
+            <p id="hours" class="small"></p>
+          </div>
+          <div id="rendered"></div>
+        </div>
+        <div class="center"><button class="btn primary" id="useExample">Use this example</button></div>
+        <p class="muted" style="text-align: center; margin-top: 18px">
+          Sample venues and instructions, real map pins. Check your own entrance before publishing.
+        </p>
+      </main>
+    </div>
+    <script>
+      /*CODE*/
+    </script>
+  </body>
+</html>

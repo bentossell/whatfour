@@ -1,0 +1,33 @@
+# What you can use
+
+WhatFour.org is a non-commercial service. **That is not a restriction on other people.** The project permits both commercial and non-commercial implementations, including competing products, without registration, a fee to WhatFour or a call to a WhatFour server. The following terms apply to the rights the contributors control, not to third-party rights or services.
+
+| Material | Terms |
+| --- | --- |
+| Original software, tests, build scripts, UI source and original design assets | [Apache License 2.0](LICENSE). Preserve notices and mark modified files when redistributing. The licence includes its contributor patent provisions, not third-party clearance or brand endorsement. |
+| Original text of `SPEC.md`, `pins/README.md`, test vectors, example pin, and original vocabulary, ordering, grammar and compatibility contributions | [CC0 1.0 Universal](licenses/CC0-1.0.txt). To the extent the contributors own copyright or related rights, including database rights, in these contributions, they apply CC0. No claim of ownership over everyday words or coordinates. |
+| `english-v0.txt`, `grammar-v2.json` and the non-geographic parts of `scenes-v1.json` | CC0 for WhatFour's contributions as above. Public-domain elements remain public domain. Retain source notices below where applicable. |
+| `scenes-v1.json` → `tiles`, and `tiles-v2.gamma64` | [CC BY 4.0](licenses/CC-BY-4.0.txt), including WhatFour's contributions to these geographic indexes. Credit the source, link the licence, state changes, and keep supplied notices. When copying the combined v1 file, carry those credits with it. |
+| Other original repository documentation | CC0 1.0. Third-party texts, licence documents, marks and dependencies retain their own terms. |
+
+For software redistribution carry `LICENSE`, `NOTICE`, `RIGHTS.md`, and `licenses/`. The HTML builds embed notices. Keep the QR generator, MapLibre and font licences with builds that include them. Individual addresses and links do not need to contain the whole software notice. The brand does not certify accuracy. This publication is not a legal opinion, a grant of third-party rights or a guarantee of freedom to operate.
+
+## Geographic source
+
+[The dataset-specific copyright notice](https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/copyright.txt) explicitly covers copyright and sui generis database rights. See [the local text](licenses/GHSL.txt), [GHSL reuse guidance](https://human-settlement.emergency.copernicus.eu/faq.php) and [NOTICE](NOTICE) for the dataset and research citations. The supplied indexes are adaptations, not the population raster. Do not imply the European Union endorses this project.
+
+`GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.tif`, SHA-256 `6a3dac929afc5f5f77893c81b6e2a0c4771d76e267d2a2a19ade526f0e25ddc2`. Changes and selection methods are described in [SPEC.md](SPEC.md). **The released indexes, not a new raster download, determine the meaning of an address.**
+
+## Vocabulary provenance
+
+The released material consists of selected English spellings, our ordering and role/compatibility assignments. It does not include source dictionary entries with definitions, rank data, transcripts, frequency tables, phoneme strings, pronunciation graphs, exclusion lists or linguistic software. The following identifies the inputs to development, not build or runtime dependencies. Do not assume permission to redistribute those separate datasets under the project's licences.
+
+- [ENABLE](https://github.com/dolph/dictionary/blob/master/enable1.txt), public-domain master word list by M. Cooper, Alan Beale and contributors. [Public-domain declaration reproduced by SCOWL](https://github.com/LibreOffice/dictionaries/blob/master/en/README_en_US.txt#L247-L263). Against the input file SHA-256 `3f16130220645692ed49c7134e24a18504c2ca55b3c012f7290e3e77c63b1a89`, all 3,600 v0 spellings, 1,950 of 1,956 v1 and 3,937 of 3,981 v2 occur. Other spellings include compounds, British variants and inflected words. Membership is a cross-check, not a claim that every word came from a single list.
+- Selection and ranking used [Brysbaert, Warriner & Kuperman (2014)](https://doi.org/10.3758/s13428-013-0403-5) concreteness, familiarity and SUBTLEX fields, [Norvig's count_1w](https://norvig.com/ngrams/) derived from Google Web 1T, lexical categories from WordNet 3.0 and hand curation. [FrequencyWords](https://github.com/hermitdave/FrequencyWords) and the [LDNOOBW English exclusion list](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) were also consulted during development. No licence over the underlying corpora or ratings is offered. [WordNet notice](licenses/WordNet.txt), [LemmInflect inflection tool](https://github.com/bjascob/LemmInflect) and [its notice](licenses/LemmInflect.txt).
+- Sound screening used [CMUdict](https://github.com/cmusphinx/cmudict) ([notice](licenses/cmu-license.txt)), [ipa-dict en_UK](https://github.com/open-dict-data/ipa-dict#acknowledgements) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng). The UK data is credited upstream to [ipacards](https://github.com/leoboiko/ipacards) under GPL-3.0; do not treat it as MIT data by relying on the repository-level notice. These were comparison tools. Neither their code nor their pronunciations are shipped.
+
+## Web components and services
+
+`package-lock.json` pins npm versions and integrity digests. The site build embeds MapLibre GL JS (BSD-3-Clause with upstream notices), qrcode-generator (MIT, [notice](licenses/qr-license.txt)), Inter and JetBrains Mono (SIL OFL 1.1). See also the [Lucide and Feather notice](licenses/Lucide.txt) for UI icon paths. Browser tests use Playwright, pngjs and jsQR. The Open Location Code implementation used for comparison is not the WhatFour codec. The offline tool uses none of these dependencies. See `pins/README.md` for the QR payload.
+
+Web service access is separate from software licensing. The hosted UI uses [OpenFreeMap](https://openfreemap.org/) with [OpenStreetMap](https://www.openstreetmap.org/copyright) attribution, [Photon](https://github.com/komoot/photon) for requested searches and optional [Esri imagery](https://www.esri.com/en-us/legal/terms/full-master-agreement). These providers can see requested areas or searches; mapping apps receive coordinates when opened. No tiles, search database or service entitlement are distributed. Before running your own service review the providers' current terms, attribution, usage limits and privacy requirements and configure your own endpoints as needed. Codec tests and offline conversion contact none of them.

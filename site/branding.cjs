@@ -1,0 +1,34 @@
+const origin = process.env.WHATFOUR_ORIGIN || 'https://whatfour.org';
+const url = new URL(origin);
+if (url.origin !== origin || !/^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(origin))
+  throw Error('WHATFOUR_ORIGIN must be a plain HTTP(S) origin with no trailing slash');
+const selfHosted = origin !== 'https://whatfour.org';
+const host = (text) =>
+  !selfHosted
+    ? text
+    : text
+        .replaceAll('https://whatfour.org', origin)
+        .replaceAll('href="/pin"', 'href="/pin.html"')
+        .replaceAll(`href="${origin}/pin"`, `href="${origin}/pin.html"`)
+        .replaceAll(`href="${origin}/embed"`, `href="${origin}/embed.html"`);
+const logo = require('fs')
+  .readFileSync(__dirname + '/brand.svg', 'utf8')
+  .trim();
+const favicon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(logo.replaceAll('currentColor', '#2456f5'))}">`;
+function head(path, description) {
+  return host(
+    `${favicon}\n<link rel="canonical" href="https://whatfour.org${path}"><meta name="description" content="${description}"><meta property="og:site_name" content="WhatFour"><meta property="og:title" content="WhatFour · ${description}"><meta property="og:description" content="Share a precise location, a note and a QR code. No app or account required.">`,
+  );
+}
+function scriptHashes(html) {
+  const scripts = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g), ([, source]) => {
+    const hash = require('node:crypto')
+      .createHash('sha256')
+      .update(source.replace(/\r\n?/g, '\n'))
+      .digest('base64');
+    return `'sha256-${hash}'`;
+  });
+  if (!scripts.length) throw Error('No inline scripts found');
+  return scripts.join(' ');
+}
+module.exports = { logo, head, host, selfHosted, scriptHashes };
