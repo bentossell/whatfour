@@ -69,6 +69,10 @@ function makeSpotHTML(pin, opts, qrFactory) {
   return `<div data-spot="1" style="box-sizing:border-box;width:100%;max-width:440px;padding:18px 18px 13px;border:1px solid ${rule};border-radius:14px;background:${bg};text-align:left;font:400 14px/1.4 ${font};color:${ink};text-transform:none;letter-spacing:normal;direction:ltr"><div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:space-between;margin-bottom:16px"><div style="flex:1 1 124px;min-width:0">${label}${sub}${note}</div>${qr}</div><details style="display:block;margin:0;padding:0;border:0;background:none"><summary style="${cta}width:100%">${arrow}Directions</summary>${links}</details>${backup}</div>`;
 }
 // BEGIN ADDRESS PARTS
+// Both the map's Copy action and embedded cards carry the full verification code.
+function fullLink({ words, plus }) {
+  return `https://whatfour.org/#${words}/${plus}`;
+}
 function addressParts({ plus, words, version }, opts, { accent, font, ink, secondary }) {
   const showWords = !!(
     opts.words &&
@@ -83,7 +87,7 @@ function addressParts({ plus, words, version }, opts, { accent, font, ink, secon
     ? `<div style="font:500 16px/1.4 ${font};color:${ink};letter-spacing:-.35px;overflow-wrap:anywhere;margin:5px 0 0">${words.split('.').join(dot)}</div>`
     : '';
   const pinLink = showWords
-    ? `<a href="https://mapfold.org/#${words}/${plus}" rel="noopener noreferrer" target="_blank" style="color:${secondary};text-decoration:underline;text-underline-offset:3px;font:400 12px/20px ${font}">View pin ↗</a>`
+    ? `<a href="${fullLink({ words, plus })}" rel="noopener noreferrer" target="_blank" style="color:${secondary};text-decoration:underline;text-underline-offset:3px;font:400 12px/20px ${font}">View pin ↗</a>`
     : '';
   return { sub, pinLink };
 }

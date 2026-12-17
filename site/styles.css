@@ -21,31 +21,18 @@
   --on: #fff;
   --blue: #2456f5;
   --error: #b3261e;
-  --side: 24px;
-  --lift: 0 0 0 1px var(--line), 0 4px 14px #19150c0b, 0 9px 30px #19150c12;
-  --wide: 412px;
   --shadow: 0 0 0 1px var(--line), 0 12px 32px -8px #0002;
   --low: 0 0 0 1px var(--line), 0 1px 3px #0001, 0 4px 10px -4px #0001;
   --mono: 'Berkeley Mono', JetBrains, monospace;
   --edge: max(12px, min(2vw, 24px));
   --safe: max(var(--edge), env(safe-area-inset-bottom));
   --dock: min(408px, 100vw - 2 * var(--edge));
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #ededea;
-    --muted: #a8a8a3;
-    --quiet: #aaa9a5;
-    --paper: #1c1c1b;
-    --base: #121212;
-    --soft: #222220;
-    --track: #2e2e2b;
-    --line: #343432;
-    --on: #121212;
-    --blue: #7c9dff;
-    --error: #f2867b;
-  }
+  color-scheme: light;
+  --wide: clamp(365px, 30vw, 410px);
+  --side: clamp(24px, 2.5vw, 40px);
+  --unit: 46px;
+  --curve: 14px;
+  --lift: 0 0 0 1px #10101509, 0 2px 6px #1e242e0d, 0 6px 22px #1a222e17;
 }
 * {
   box-sizing: border-box;
@@ -143,10 +130,12 @@ small {
 [hidden] {
   display: none !important;
 }
+
+/* Search and menu */
 header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   position: fixed;
   z-index: 5;
   inset: var(--side) var(--side) auto;
@@ -155,18 +144,6 @@ header {
 header > * {
   pointer-events: auto;
 }
-.searchbar {
-  position: relative;
-  background: var(--paper);
-  display: flex;
-  align-items: center;
-  height: 58px;
-  border-radius: 14px;
-  box-shadow: var(--lift);
-  padding: 0 12px 0 16px;
-  width: var(--wide);
-  gap: 10px;
-}
 .brand {
   font-size: 20px;
   font-weight: 500;
@@ -174,7 +151,7 @@ header > * {
   display: flex;
   align-items: center;
   gap: 10px;
-  cursor: pointer;
+  cursor: default;
   flex: none;
   padding: 4px;
 }
@@ -183,25 +160,9 @@ header > * {
   height: 26px;
   color: var(--blue);
 }
-nav {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex: none;
-  height: 46px;
-  background: var(--paper);
-  box-shadow: var(--lift);
-  border-radius: 12px;
-  gap: 0;
-  padding: 4px 6px;
-}
-.plain,
 .ico {
   color: var(--muted);
   min-height: 36px;
-  padding: 0 10px;
-}
-.ico {
   width: 36px;
   padding: 0;
 }
@@ -216,12 +177,9 @@ nav {
 #field {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   height: 40px;
   color: var(--quiet);
-}
-#field > svg {
-  display: none;
 }
 #q {
   height: 100%;
@@ -229,7 +187,8 @@ nav {
   color: var(--ink);
   outline: none;
   width: 100%;
-  font-size: 15px;
+  font-size: 14px;
+  letter-spacing: -0.018em;
 }
 #q::placeholder {
   color: var(--quiet);
@@ -238,9 +197,6 @@ nav {
 #submit {
   width: 24px;
   height: 28px;
-}
-#q:placeholder-shown + #submit {
-  visibility: hidden;
 }
 #results {
   position: absolute;
@@ -280,6 +236,111 @@ nav {
 #results .active {
   background: var(--soft);
 }
+header:before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 175px;
+  background: linear-gradient(#ffffffe0, transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+header #brand {
+  gap: 7px;
+  padding: 0;
+  cursor: default;
+  user-select: none;
+}
+header #brand svg {
+  width: 22px;
+  height: 22px;
+}
+header #brand span {
+  display: block;
+  font-size: 17px;
+  font-weight: 540;
+  letter-spacing: -0.045em;
+}
+.searchbar,
+#more,
+.tools > div {
+  border-radius: var(--curve);
+  height: var(--unit);
+  background: white;
+  box-shadow: var(--lift);
+}
+.searchbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  width: 278px;
+  padding: 0 14px 0 16px;
+}
+#more {
+  width: var(--unit);
+}
+#more svg {
+  width: 20px;
+  height: 20px;
+}
+#field > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+#q:placeholder-shown + #submit {
+  display: none;
+}
+#menu {
+  position: fixed;
+  inset: calc(var(--side) + var(--unit) + 10px) var(--side) auto auto;
+  width: 244px;
+  border-radius: 16px;
+  padding: 8px;
+  margin: 0;
+}
+#menu::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#menu button {
+  display: flex;
+  justify-content: start;
+  width: 100%;
+  gap: 12px;
+  padding: 0 12px;
+  height: 44px;
+  letter-spacing: -0.018em;
+}
+#menu button svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+#menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 5px 10px;
+}
+#menu [aria-pressed]:after {
+  content: '';
+  margin-left: auto;
+  width: 28px;
+  height: 17px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px #0001;
+  background: radial-gradient(circle at 9px 50%, white 5.6px, transparent 6.6px) #ddd;
+}
+#menu [aria-pressed='true']:after {
+  background: radial-gradient(circle at 19px 50%, white 5.6px, transparent 6.6px) var(--blue);
+}
+#menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Map and controls */
 #map,
 #fallback {
   position: fixed;
@@ -332,22 +393,15 @@ nav {
 }
 .tools {
   position: fixed;
-  top: calc(var(--side) + 62px);
   right: var(--side);
   display: grid;
-  gap: 12px;
+  bottom: 38px;
+  top: auto;
+  gap: 9px;
 }
 .tools > div {
-  box-shadow: var(--lift);
-  padding: 4px;
-  background: var(--paper);
-  border-radius: 12px;
+  height: auto;
   display: grid;
-  gap: 2px;
-}
-.tools .ico {
-  width: 38px;
-  height: 38px;
 }
 .tools button {
   color: var(--ink);
@@ -359,43 +413,49 @@ nav {
 .tools button.busy {
   color: var(--blue);
 }
+#zoomOut {
+  position: relative;
+}
+#zoomOut:before {
+  content: '';
+  border-top: 1px solid var(--line);
+  position: absolute;
+  top: 0;
+  inset-inline: 6px;
+}
+#fallback {
+  padding-left: var(--wide);
+}
+
+/* Address card */
 #card {
   position: fixed;
-  bottom: var(--side);
-  left: var(--side);
   background: var(--paper);
-  border-radius: 14px;
-  box-shadow: var(--lift);
   width: min(var(--wide), 100% - 2 * var(--side));
-  padding: 22px 24px 20px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  left: var(--side);
+  padding: 10px;
+  border-radius: 23px;
+  box-shadow:
+    0 0 0 1px #1a203216,
+    0 2px 4px #0a1b3412,
+    0 14px 36px #2b2a212b,
+    inset 0 -2px 1px #0001;
 }
-.place {
+.spot {
   display: flex;
   align-items: center;
-  margin: 0 0 14px;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.place > svg {
-  color: var(--blue);
-  flex-shrink: 0;
-}
-.place span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.015em;
-}
-.place .ico {
-  margin: -7px -8px -7px auto;
-  flex: none;
+  border-radius: 15px;
+  background: linear-gradient(150deg, #f7f7f5, #fcfcfc);
+  box-shadow:
+    inset 0 1px 3px #231f1012,
+    0 0 0 1px #0000000a;
 }
 .main {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .phrase {
   display: block;
@@ -417,67 +477,50 @@ nav {
 .phrase span:first-child {
   margin-bottom: 3px;
 }
-.qr {
+.phrase em {
+  font-style: normal;
+}
+.scan {
   flex: none;
-  background: white;
-  border-radius: 6px;
+  position: relative;
+  background: #fff;
+  padding: 0;
+  border-radius: 11px;
+  box-shadow:
+    0 1px 2px #0001,
+    0 0 0 1px var(--line);
+  width: auto;
+  height: auto;
   overflow: hidden;
-  margin: -4px;
 }
-.qr canvas {
-  display: block;
+.scan canvas {
   image-rendering: pixelated;
-  width: 84px;
-  height: 84px;
-}
-.data {
-  margin-top: 6px;
-  display: grid;
-  gap: 1px;
-}
-.value {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 4px;
-  margin: 0 -4px;
-  text-align: left;
-  color: var(--muted);
-  font: 400 13px/20px var(--mono);
-}
-.value span {
-  flex: 1;
-}
-.value svg {
-  color: var(--quiet);
-  width: 15px;
-  height: 15px;
+  display: block;
+  width: var(--size);
+  height: var(--size);
 }
 .row {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.actions {
-  margin-top: 22px;
-}
 .btn {
   flex: 1;
-  font-size: 14px;
-  font-weight: 500;
   padding: 0 14px;
-  min-height: 44px;
-  letter-spacing: -0.012em;
-  border-radius: 999px;
   white-space: nowrap;
   box-shadow: var(--low);
   background: var(--paper);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  font-size: 15px;
+  min-height: 46px;
+  border-radius: 12px;
 }
-.primary {
-  color: var(--on);
-  background: var(--ink);
-  box-shadow: none;
+.btn.primary {
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 2px 4px #1212141f;
+  background: linear-gradient(#272725, #161615);
 }
 .btn svg {
   width: 16px;
@@ -487,9 +530,20 @@ nav {
 .wide {
   width: 100%;
 }
-#accuracy {
-  margin: 10px 0 0;
-  font-size: 12px;
+#card .btn {
+  flex: 1;
+  gap: 9px;
+}
+#copyLink svg {
+  width: 17px;
+  height: 17px;
+}
+#goBtn {
+  color: #474744;
+}
+#goBtn svg {
+  width: 19px;
+  height: 19px;
 }
 #toast {
   position: fixed;
@@ -509,19 +563,36 @@ nav {
 }
 dialog {
   border: none;
-  border-radius: 14px;
   padding: 22px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: var(--shadow);
   max-width: 470px;
   width: calc(100% - 28px);
   max-height: 90dvh;
   overflow: auto;
+  box-shadow:
+    0 0 0 1px #0001,
+    0 6px 20px #21201813,
+    0 18px 64px #25251b22;
+  border-radius: 22px;
 }
 dialog::backdrop {
-  background: #14171450;
-  backdrop-filter: blur(3px);
+  background: #1a20272e;
+  backdrop-filter: blur(7px);
+}
+dialog[open] {
+  animation: appear 0.18s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+.head h2 {
+  font-size: 21px;
+  font-weight: 540;
+  letter-spacing: -0.04em;
 }
 .head {
   display: flex;
@@ -529,9 +600,6 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 18px;
-}
-.head .ico {
-  margin: -6px;
 }
 .input {
   height: 44px;
@@ -554,7 +622,6 @@ dialog::backdrop {
 #png {
   width: 100%;
   display: block;
-  border-radius: 10px;
   border: 1px solid var(--line);
   margin: 0;
   background: white;
@@ -625,8 +692,6 @@ dialog::backdrop {
 @media (hover: hover) {
   .option:hover,
   .ico:hover,
-  .plain:hover,
-  .value:hover,
   #results button:hover,
   .btn:not(.primary):hover {
     background: var(--track);
@@ -643,133 +708,70 @@ dialog::backdrop {
 .btn.primary svg {
   color: var(--on);
 }
-#shareBtn {
-  flex: 1.18;
+#qrView {
+  max-width: 386px;
+  padding: 23px;
 }
-#goBtn {
-  flex: 1;
+#qrView .head {
+  margin-bottom: 4px;
 }
-#meta {
-  width: 100%;
-  margin-top: 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--muted);
-  font-size: 13px;
-  gap: 6px;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-#meta > span {
-  font: 12px var(--mono);
-}
-#meta svg {
-  width: 14px;
-  height: 14px;
-}
-#meta[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.head h2 {
-  font-weight: 500;
-  font-size: 21px;
-  letter-spacing: -0.03em;
-}
-#sendtabs {
-  display: flex;
-  background: var(--track);
-  border-radius: 999px;
-  gap: 2px;
-  padding: 3px;
-  margin: 12px 0 16px;
-}
-#sendtabs button {
-  flex: 1;
-  font-size: 13px;
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 8px;
-}
-#sendtabs button[aria-pressed='true'] {
-  background: var(--paper);
-  box-shadow: var(--low);
-  color: var(--ink);
-  font-weight: 500;
-}
-#send .option,
-#about .option {
-  gap: 10px;
-}
-#send .row {
-  gap: 8px;
-}
-#send .row:has(.input) {
-  margin-top: 10px;
-}
-#send .hint {
-  margin: 14px 0;
-  line-height: 1.55;
-}
-#send .input {
-  font-size: 15px;
-  min-width: 0;
-}
-#send .option svg {
-  flex-shrink: 0;
-}
-#send .option {
-  font-weight: 400;
-  text-align: left;
-  min-height: 46px;
-}
-#send .photo svg {
-  width: 17px;
-  height: 17px;
-}
-#qrOnly {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  aspect-ratio: 1.76;
-}
-#qrOnly img {
-  width: 46%;
-  height: auto;
+#largeQR {
+  width: min(100%, 316px, 46dvh);
+  display: block;
+  margin: 0 auto;
   image-rendering: pixelated;
 }
-#draft {
-  font-size: 15px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-  background: var(--soft);
-  padding: 16px 18px;
-  border-radius: 10px;
-  min-height: 158px;
-}
-#send input:focus {
-  box-shadow: 0 0 0 1px var(--quiet);
-}
-#send button.option.photo {
-  color: var(--muted);
-}
-#send .row .btn {
-  padding: 0 10px;
-}
-#extras .option {
-  padding: 10px 4px;
-}
-#detailsBtn {
-  color: var(--ink);
+#coords {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  min-height: 44px;
+  gap: 10px;
+  width: 100%;
+  color: var(--muted);
+  font: 13px var(--mono);
+  margin: -6px auto 17px;
+}
+#coords svg {
+  width: 16px;
+  height: 16px;
+}
+#qrView .btn {
+  padding-inline: 8px;
+}
+#createCard {
+  width: min(480px, 100% - 28px);
+  max-width: 480px;
+  padding: 24px;
+}
+#createCard .head {
+  margin-bottom: 23px;
+}
+#png {
+  box-shadow:
+    0 1px 2px #1411110a,
+    0 5px 18px #1119220c;
+  border-radius: 14px;
+}
+#createCard .row {
+  margin-top: 22px;
+  gap: 10px;
+}
+#download {
+  flex: 1.6;
+}
+#editFields {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+#editFields .input {
+  font-size: 16px;
+  height: 44px;
+  padding: 0 13px;
+}
+#photoBtn {
+  justify-self: start;
+  color: var(--muted);
+  height: 44px;
 }
 #confirmWords {
   font-size: 22px;
@@ -786,447 +788,41 @@ dialog::backdrop {
 #guard p {
   font-size: 14px;
 }
-#card .place .ico:hover,
-#card .phrase:hover {
-  color: var(--blue);
-}
-#send #note {
-  font: inherit;
-  font-size: 16px;
-  resize: none;
-  height: 64px;
-  line-height: 22px;
-  padding: 10px 12px;
-  border: none;
-  color: var(--ink);
-}
-#meta[aria-expanded='true'] > span {
-  font:
-    0 Inter,
-    sans-serif;
-}
-#meta[aria-expanded='true'] > span:before {
-  content: 'Location details';
-  font-size: 13px;
-}
 #switchWords {
   margin-top: 8px;
 }
-@media (max-width: 840px) {
-  .plain {
-    padding: 0 8px;
+/* Keep the visible close disc small while giving it a 44 px target. */
+.head button.ico {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: -11px;
+  background: transparent;
+  isolation: isolate;
+}
+.head button.ico:before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: var(--soft);
+  border-radius: 50%;
+  z-index: -1;
+}
+@media (hover: hover) {
+  .head button.ico:hover:before {
+    background: var(--track);
   }
 }
-@media (max-width: 720px) {
-  :root {
-    --side: 14px;
-  }
-  header {
-    display: block;
-  }
-  .searchbar {
-    width: 100%;
-    height: 52px;
-    padding: 0 10px 0 12px;
-    gap: 8px;
-  }
-  #q {
-    font-size: 16px;
-  }
-  #field {
-    height: 44px;
-    gap: 3px;
-  }
-  .brand svg {
-    width: 22px;
-    height: 22px;
-  }
-  .brand {
-    font-size: 18px;
-    gap: 8px;
-    padding: 2px;
-  }
-  nav {
-    margin-right: -7px;
-    display: none;
-  }
-  .plain {
-    font-size: 13px;
-  }
-  .tools {
-    gap: 8px;
-    top: 78px;
-    right: 14px;
-  }
-  .tools > div {
-    padding: 2px;
-  }
-  .tools .ico {
-    width: 36px;
-    height: 36px;
-  }
-  #card {
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 18px 18px 16px;
-    bottom: max(var(--side), env(safe-area-inset-bottom));
-    width: min(430px, 100% - 28px);
-  }
-  .place {
-    margin: 0 0 12px;
-  }
-  .phrase {
-    font-size: 28px;
-  }
-  .actions {
-    margin-top: 18px;
-  }
-  #meta {
-    margin-top: 14px;
-  }
-  .maplibregl-ctrl-bottom-right {
-    bottom: calc(var(--height, 250px) + max(16px, env(safe-area-inset-bottom)) + 5px) !important;
-  }
-  dialog {
-    padding: 18px;
-  }
-  #send {
-    max-height: 91dvh;
-  }
-  #meta > span {
-    font-size: 11px;
-  }
-  #card .btn {
-    min-width: 0;
-    padding: 0 8px;
-  }
-  #toast {
-    max-width: 94%;
-  }
-  #send .input {
-    font-size: 16px;
-  }
-  .value {
-    min-height: 30px;
-  }
-  #fallback {
-    padding-bottom: var(--height, 250px);
-  }
-  #fallback p {
-    max-width: 225px;
-  }
-  #aboutBtn span {
-    display: none;
-  }
-  #aboutBtn svg {
-    width: 18px;
-    height: 18px;
-  }
-  .option small {
-    max-width: 52%;
-  }
-  .qr canvas {
-    width: 74px;
-    height: 74px;
-  }
+.tools > div {
+  padding: 1px;
 }
-@media (max-height: 670px) and (max-width: 720px) {
-  .tools .zoom {
-    display: none;
-  }
-  .actions,
-  .data {
-    margin-bottom: 4px;
-  }
-}
-@media (max-height: 490px) {
-  .brand span,
-  nav .plain:first-child,
-  .tools .zoom {
-    display: none;
-  }
-  #card {
-    left: 12px;
-    transform: none;
-  }
-  .actions .btn {
-    padding: 0 8px;
-    font-size: 13px;
-  }
-}
-@media (max-height: 515px) and (min-width: 600px) {
-  #card {
-    left: 14px;
-    transform: none;
-    width: 318px;
-    padding: 14px;
-    bottom: 14px;
-  }
-  .searchbar {
-    max-width: 360px;
-  }
-  .phrase {
-    font-size: 21px;
-  }
-  #meta {
-    display: none;
-  }
-  .tools {
-    display: none;
-  }
-  .maplibregl-ctrl-bottom-right {
-    bottom: 0 !important;
-  }
-}
-@media (max-width: 355px) {
-  .actions .btn {
-    font-size: 13px;
-  }
-  .actions {
-    gap: 6px;
-  }
-  #meta > span {
-    font-size: 10px;
-  }
-  #card .actions .btn {
-    padding: 0 4px;
-  }
-  .btn {
-    gap: 6px;
-  }
-  .maplibregl-ctrl-attrib {
-    font-size: 9px;
-  }
-  .qr canvas {
-    width: 54px;
-    height: 54px;
-  }
-}
-@media print {
-  body:has(#send[open]) > *:not(#send) {
-    display: none !important;
-  }
-  body:has(#send[open]) #send {
-    display: block !important;
-    position: static;
-    height: auto;
-    max-height: none;
-    width: 100%;
-    max-width: none;
-    box-shadow: none;
-  }
-  #send > *:not(#cardtab),
-  #cardtab > *:not(#png) {
-    display: none !important;
-  }
-  #cardtab {
-    display: block !important;
-  }
-  #png {
-    width: 100%;
-    border: 0;
-  }
-  dialog::backdrop {
-    background: none !important;
-  }
+.tools button.ico {
+  width: 44px;
+  height: 44px;
 }
 
-body.receiving :is(header, aside.tools, #card) {
-  display: none !important;
-}
-#receiverTop {
-  position: fixed;
-  inset: max(var(--edge), env(safe-area-inset-top)) var(--edge) auto;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  z-index: 2;
-}
-#receiverTop > * {
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border-radius: 999px;
-  box-shadow: var(--low);
-  padding: 0 14px;
-  background: var(--paper);
-  letter-spacing: -0.02em;
-  font-weight: 500;
-  font-size: 14px;
-  cursor: default;
-}
-#receiverTop .brand {
-  padding-left: 11px;
-}
-#receiverTop .brand svg {
-  width: 18px;
-  height: 18px;
-}
-#receiverTop #newSpot {
-  cursor: pointer;
-  pointer-events: auto;
-}
-#dock {
-  position: fixed;
-  z-index: 2;
-  width: var(--dock);
-  bottom: var(--safe);
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-#viewOptions {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  height: 40px;
-}
-#viewSwitch,
-#distance,
-#doorSheet {
-  pointer-events: auto;
-  background: var(--paper);
-  box-shadow: var(--lift);
-}
-#viewSwitch {
-  display: flex;
-  padding: 3px;
-  background: var(--track);
-  border-radius: 999px;
-  box-shadow: var(--low);
-}
-#viewSwitch button {
-  min-height: 34px;
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 0 17px;
-}
-#viewSwitch button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on);
-}
-#distance {
-  position: absolute;
-  right: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  box-shadow: var(--low);
-}
-#distance svg {
-  width: 18px;
-  height: 18px;
-}
-#distance[data-located] {
-  color: var(--green);
-}
-#receiver {
-  --green: #188345;
-}
-@media (prefers-color-scheme: dark) {
-  #receiver {
-    --green: #57b874;
-  }
-}
-#doorSheet {
-  border-radius: 14px;
-  padding: 20px 21px 15px;
-  max-height: 60dvh;
-  overflow-y: auto;
-}
-#doorHeading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: -0.015em;
-}
-#doorHeading > svg {
-  flex-shrink: 0;
-}
-#doorTitle {
-  overflow-wrap: anywhere;
-  line-height: 1.28;
-}
-#proximity {
-  font-size: 12px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-  gap: 5px;
-  color: var(--ink);
-}
-#proximity:before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-}
-#doorNote {
-  font-size: 14px;
-  margin: 6px 0 0;
-  overflow-wrap: anywhere;
-}
-#doorWords {
-  display: block;
-  margin: 12px 0 18px;
-  letter-spacing: -0.036em;
-  font-size: clamp(26px, 7vw, 31px);
-  width: 100%;
-  line-height: 1.14;
-}
-#doorWords span {
-  width: max-content;
-}
-#doorWords b {
-  padding: 0 1px;
-}
-#doorWords span:first-child {
-  margin-bottom: 1px;
-}
-#doorGo,
-#showQR {
-  height: 48px;
-  font-size: 16px;
-}
-#doorGo svg,
-#showQR svg {
-  width: 19px;
-  height: 19px;
-}
-#showQR {
-  flex: none;
-  width: 48px;
-  padding: 0;
-}
-#backups {
-  margin-top: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-#backups button {
-  min-height: 28px;
-  gap: 6px;
-  font: clamp(10px, 2.91vw, 12px) var(--mono);
-  color: var(--muted);
-  letter-spacing: -0.03em;
-}
-#backups svg {
-  width: 14px;
-  height: 14px;
-}
+/* Directions */
 .choice {
   width: var(--dock);
   padding: 12px 20px 8px;
@@ -1263,31 +859,8 @@ body.receiving :is(header, aside.tools, #card) {
     12px Inter,
     sans-serif;
 }
-#routeQR {
-  padding-bottom: 20px;
-}
-#doorQR {
-  display: block;
-  width: min(260px, 55dvh, 100%);
-  margin: 8px auto 20px;
-  image-rendering: pixelated;
-  border-radius: 8px;
-}
-.receiving #map .maplibregl-ctrl-bottom-right {
-  bottom: 0 !important;
-}
-.receiving #map .maplibregl-ctrl-attrib {
-  max-width: calc(100vw - 2 * var(--edge));
-}
-.receiving .pin.tight svg {
-  width: 31px;
-  height: 39px;
-}
-.receiving #fallback {
-  padding: 0 20px var(--sheet, 265px);
-}
-.receiving #toast {
-  top: 76px;
+#locate[data-located] {
+  color: #188345;
 }
 .self {
   width: 17px;
@@ -1298,94 +871,21 @@ body.receiving :is(header, aside.tools, #card) {
     0 0 0 2px white inset,
     0 1px 5px #0004;
 }
-@media (max-width: 1000px) {
-  body.receiving #map .maplibregl-ctrl-bottom-right {
-    bottom: calc(var(--safe) + var(--sheet, 246px) + 18px) !important;
-    right: auto;
-    left: var(--edge);
-  }
-  body.receiving #map .maplibregl-ctrl-attrib {
-    margin: 0;
-    max-width: calc(100vw - 2 * var(--edge));
-    float: left;
-  }
-  body.receiving #map .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    margin-bottom: 38px;
-  }
-  body.receiving #map .maplibregl-ctrl-bottom-right:has(.maplibregl-compact-show) {
-    z-index: 3;
-  }
-}
-@media (max-width: 365px), (max-height: 700px) {
-  #doorSheet {
-    padding: 14px 15px 10px;
-  }
-  #doorWords {
-    margin: 9px 0 14px;
-    font-size: 25px;
-  }
-  #doorGo,
-  #showQR {
-    height: 43px;
-    min-height: 43px;
-  }
-  #showQR {
-    width: 43px;
-  }
-  #backups {
-    margin-top: 7px;
-    gap: 3px;
-  }
-  #backups button {
-    font-size: 10px;
-    gap: 3px;
-  }
-  #doorHeading {
-    font-size: 13px;
-  }
-  #viewSwitch button {
-    padding: 0 13px;
-  }
-}
-@media (max-height: 520px) and (min-width: 590px) {
-  :root {
-    --dock: 316px;
-  }
-  #dock {
-    left: var(--edge);
-    transform: none;
-  }
-  #doorSheet {
-    max-height: 55dvh;
-  }
-  body.receiving #map .maplibregl-ctrl-bottom-right {
-    bottom: 6px !important;
-    left: auto;
-    right: 6px;
-  }
-  .choice {
-    margin-left: var(--edge);
-  }
-  #doorWords {
-    font-size: 22px;
-  }
-}
-
-#brand {
-  gap: 8px;
-}
-#brand span {
-  font-size: 17px;
-}
-#brand svg,
-#receiverTop .brand svg {
+#brand svg {
   stroke: currentColor;
   fill: none;
 }
-@media (max-width: 1060px) {
-  #brand span {
-    display: none;
-  }
+#doorRoutes {
+  max-width: 360px;
+}
+#routeList .option {
+  font-size: 15px;
+  min-height: 50px;
+}
+#routeList .option small,
+#webHelp,
+.webOutput > p {
+  display: none;
 }
 /*WEBCSS*/
 #about,
@@ -1476,4 +976,822 @@ body.receiving :is(header, aside.tools, #card) {
 }
 #about summary:hover {
   color: var(--blue);
+}
+@media (hover: hover) {
+  .scan:hover {
+    box-shadow: 0 0 0 2px var(--blue);
+    transform: translateY(-1px);
+  }
+  #coords:hover,
+  #photoBtn:hover {
+    color: var(--blue);
+  }
+  #menu button:hover,
+  #more:hover,
+  #goBtn:hover {
+    background: var(--soft);
+  }
+}
+
+/* Responsive layouts */
+@media (max-width: 720px) {
+  :root {
+    --card-bottom: max(20px, env(safe-area-inset-bottom));
+    --side: 14px;
+    --unit: 44px;
+    --curve: 13px;
+  }
+  /* Leave Apple Maps attribution visible under the inset. */
+  body:has(#map[data-apple]) {
+    --card-bottom: max(34px, env(safe-area-inset-bottom));
+  }
+  header {
+    gap: 9px;
+  }
+  header #brand {
+    margin-left: 3px;
+  }
+  header #brand span {
+    font-size: 16px;
+  }
+  header:before {
+    height: 136px;
+  }
+  .searchbar {
+    width: var(--unit);
+    padding: 0;
+  }
+  #field {
+    position: relative;
+    height: var(--unit);
+    justify-content: center;
+  }
+  #field > svg {
+    color: var(--ink);
+    width: 19px;
+    height: 19px;
+  }
+  #field #submit {
+    display: none;
+  }
+  #q {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  /* Safari blurs the input before firing a suggestion's click. Keep the hit
+     target in place until the result list is actually dismissed. */
+  header:has(#search:focus-within, #results:not(:empty)) #brand {
+    display: none;
+  }
+  .searchbar:is(:focus-within, :has(#results:not(:empty))) {
+    width: auto;
+    flex: 1;
+    padding: 0 13px;
+  }
+  .searchbar:is(:focus-within, :has(#results:not(:empty))) #q {
+    position: static;
+    opacity: 1;
+    cursor: text;
+  }
+  .searchbar:is(:focus-within, :has(#results:not(:empty))) #q:not(:placeholder-shown) + #submit {
+    display: flex;
+  }
+  #card {
+    top: auto;
+    bottom: var(--card-bottom);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 9px;
+    width: min(403px, 100% - 28px);
+    border-radius: 21px;
+  }
+  .spot {
+    border-radius: 14px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  #toast {
+    max-width: 94%;
+  }
+  #fallback {
+    padding-bottom: var(--height, 220px);
+  }
+  #fallback p {
+    max-width: 225px;
+  }
+  .option small {
+    max-width: 52%;
+  }
+  #card .btn {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .tools {
+    bottom: calc(var(--height, 190px) + var(--card-bottom) + 14px);
+  }
+  .tools .zoom {
+    display: none;
+  }
+  #map .maplibregl-ctrl-bottom-right {
+    bottom: 0 !important;
+  }
+  #map .maplibregl-ctrl-attrib {
+    margin: 0 4px 0 0 !important;
+    font-size: 9px;
+    line-height: 18px;
+    min-height: 18px;
+  }
+  #fallback {
+    padding-left: 28px;
+  }
+  #qrView,
+  #createCard {
+    padding: 18px;
+  }
+  #qrView .btn {
+    font-size: 14px;
+  }
+  #coords {
+    font-size: 12px;
+  }
+  #createCard .head {
+    margin-bottom: 18px;
+  }
+  #createCard .row {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .btn {
+    padding-inline: 7px;
+  }
+  #card .btn {
+    font-size: 13px;
+  }
+  #coords {
+    font-size: 11px;
+  }
+  .btn {
+    font-size: 14px;
+  }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+  :root {
+    --unit: 44px;
+    --side: 14px;
+  }
+  #card {
+    padding: 9px;
+    width: 322px;
+    top: auto;
+    left: 14px;
+    bottom: 14px;
+    transform: none;
+  }
+  .tools {
+    bottom: 38px;
+  }
+  .searchbar {
+    width: 240px;
+  }
+}
+
+/* Pin and address feedback */
+/* Keep both lines steady even as neighbouring addresses vary in length. */
+#card {
+  --type: clamp(36px, 2.85vw, 41px);
+  --inset: 19px;
+  --data-size: 12.5px;
+  padding-top: 0;
+  --row: 52px;
+  --size: 66px;
+  padding-bottom: 2px;
+}
+#card .spot {
+  position: relative;
+  padding: 0 var(--inset);
+  height: calc(2.22 * var(--type) + 35px);
+  overflow: hidden;
+  transition:
+    box-shadow 0.16s,
+    background-color 0.16s;
+}
+#card .main {
+  display: block;
+}
+#words {
+  width: 100%;
+  font-size: var(--type);
+  line-height: 1.065;
+  letter-spacing: -0.047em;
+  font-weight: 530;
+  transition: color 120ms;
+  border-radius: 0;
+}
+#words:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+#words span {
+  width: max-content;
+}
+/* Only the first line needs to clear the copy glyph. */
+#words span:first-child {
+  padding-right: 27px;
+}
+#words em,
+#words b {
+  display: inline-block;
+  vertical-align: baseline;
+  font-style: normal;
+}
+#words b {
+  font-weight: 620;
+  transform-origin: 50% 80%;
+  margin-inline: 0.012em;
+}
+#words:active {
+  transform: none;
+}
+#card .spot:has(#words:active) {
+  box-shadow:
+    inset 0 1px 5px #13132820,
+    0 0 0 1px #0000000a;
+}
+#card .spot:has(#words:active) #words span {
+  scale: 0.985;
+  transform-origin: left center;
+}
+#words span {
+  transition: scale 0.13s;
+}
+#card .actions {
+  gap: 10px;
+  margin: 6px 0 0 3px;
+  transition: opacity 0.16s;
+}
+#card .actions .btn {
+  height: var(--row);
+  padding: 0 6px;
+}
+#card #goBtn {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px #1616150e;
+}
+#card #qr {
+  box-shadow: none;
+  outline: 1px solid #1616150f;
+  outline-offset: -1px;
+  border-radius: 13px;
+  transition:
+    filter 0.16s,
+    opacity 0.16s,
+    transform 0.16s,
+    outline-color 0.16s;
+}
+#card.dragging #qr {
+  filter: blur(4px);
+  opacity: 0.28;
+  transform: scale(0.9);
+  transition: none;
+}
+#card.dragging .actions {
+  pointer-events: none;
+  opacity: 0.66;
+}
+#card.dragging .spot {
+  pointer-events: none;
+}
+body:has(#card.dragging) :is(#card, header, .tools) {
+  pointer-events: none;
+}
+#card .copyHint,
+#card .copied {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: var(--inset);
+  top: calc(50% - var(--type) * 0.54 - 10px);
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  transition:
+    opacity 120ms,
+    transform 160ms cubic-bezier(0.22, 0.72, 0.15, 1),
+    color 120ms;
+}
+.copyHint {
+  color: var(--quiet);
+}
+.copyHint svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+#card .spot:has(#words:focus-visible) .copyHint {
+  color: var(--blue);
+}
+@media (hover: hover) and (pointer: fine) {
+  #words:hover + .copyHint {
+    color: var(--blue);
+  }
+}
+#card.confirmed .copyHint,
+#card.dragging .copyHint {
+  opacity: 0;
+  transform: scale(0.92);
+}
+#card .copied {
+  border-radius: 50%;
+  background: var(--blue);
+  color: white;
+  opacity: 0;
+  transform: scale(0.92);
+}
+.copied svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
+}
+#card.confirmed .copied {
+  opacity: 1;
+  transform: scale(1);
+}
+#card.dragging #words {
+  line-height: calc(var(--type) * 1.065);
+}
+[data-kbd] #card #qr:focus-visible,
+[data-kbd] #card .spot:has(#words:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+[data-kbd] #card #words:focus-visible {
+  outline: 0;
+}
+.announce {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+/* The outer marker stays at the selected coordinate; only its graphic springs. */
+#map .pin {
+  cursor: grab;
+  pointer-events: auto;
+  /* MapKit measures the anchor once. Shrink only the graphic at close zoom. */
+  width: 38px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+  filter: none;
+  -webkit-touch-callout: none;
+}
+#map .pin:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 54px;
+}
+#map .pin svg {
+  position: relative;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 3px 3px #0c285245);
+  transition: transform 150ms cubic-bezier(0.19, 0.77, 0.3, 1);
+}
+#map .pin .ripple {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #2456f56b;
+  background: #2456f529;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#map .pin.held .ripple {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(0.48);
+  box-shadow: inset 0 0 0 2px white;
+  background: var(--blue);
+}
+#map .pin.held svg {
+  transform: translateY(-12px) scale(1.1);
+  filter: drop-shadow(0 7px 6px #0c28523b);
+}
+body:has(#card.dragging) #map * {
+  cursor: grabbing;
+}
+@media (hover: hover) {
+  #card #goBtn:hover {
+    background: var(--track);
+  }
+  #card #qr:hover {
+    outline-color: var(--blue);
+  }
+  #map .pin:not(.held):hover svg {
+    transform: translateY(-2px) scale(1.05);
+  }
+}
+@media (max-width: 720px) {
+  #card {
+    --type: clamp(31px, 9.5vw, 39px);
+    --row: 49px;
+    --inset: 16px;
+  }
+  #card .spot {
+    height: calc(2.22 * var(--type) + 30px);
+  }
+  #card .actions {
+    gap: 8px;
+    margin: 4px 0 0 2px;
+  }
+}
+@media (max-width: 360px), (max-height: 520px) and (min-width: 550px) {
+  #card {
+    --inset: 13px;
+    --type: 31px;
+    --row: 46px;
+  }
+  #card .spot {
+    height: 100px;
+  }
+  #card .actions {
+    gap: 6px;
+    margin-left: 0;
+  }
+  #card .actions .btn {
+    font-size: 13px;
+    gap: 5px;
+    padding: 0 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #card *,
+  #map .pin svg {
+    transition: none !important;
+  }
+  #map .pin.held svg,
+  #map .pin:not(.held):hover svg {
+    transform: none;
+  }
+}
+@media (hover: none) {
+  #card #words:hover {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .button,
+  dialog[open],
+  .scan {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Compact editor in the map. The standalone builders show all settings. */
+dialog#website {
+  width: min(480px, 100% - 28px);
+}
+#website .webGrid {
+  display: block;
+}
+#website:not(.editing) .webFields > :not(.webModes),
+#website:not(.editing) #webCode:not([open]) {
+  display: none;
+}
+#website #webExample {
+  padding: 0;
+  min-height: 120px;
+  --preview-day: var(--soft);
+}
+#website .webActions {
+  margin-top: 18px;
+}
+#website .webActions .btn {
+  min-height: 46px;
+}
+#webCopy {
+  flex: 1.6;
+}
+#website .webHead h2 {
+  letter-spacing: -0.04em;
+}
+#website #webClose {
+  background: var(--soft);
+  border-radius: 50%;
+}
+
+#website:not(.editing) #webSave {
+  display: none;
+}
+#website.editing .webActions {
+  flex-wrap: wrap;
+}
+#website.editing #webSave {
+  order: 1;
+  flex-basis: 100%;
+}
+/* Place label, independent readouts and landmark control */
+#placeLine {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  gap: 7px;
+  padding: 1px 9px 0;
+  font-size: 15px;
+  font-weight: 530;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+#placeLine svg {
+  color: var(--blue);
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+#placeName,
+#placeArea {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#placeArea {
+  color: var(--muted);
+  font-weight: 410;
+  flex-shrink: 2;
+}
+#placeArea:not(:empty)::before {
+  content: '·';
+  padding-right: 7px;
+  color: #969691;
+}
+#placeArea:empty {
+  display: none;
+}
+#card #copyLink {
+  gap: 8px;
+}
+#details {
+  display: grid;
+  margin: 1px 0 0;
+  grid-template-columns: 1.55fr 1fr;
+  position: relative;
+}
+#details::after {
+  content: '';
+  position: absolute;
+  left: 60.78%;
+  top: 13px;
+  bottom: 13px;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+#details button {
+  min-height: 44px;
+  min-width: 0;
+  position: relative;
+  padding: 0 5px;
+  gap: 7px;
+  white-space: nowrap;
+  font:
+    450 var(--data-size)/1.35 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  color: #555652;
+  border-radius: 11px;
+}
+#details .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #737571;
+}
+#details .mark svg {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  transition:
+    transform 160ms,
+    opacity 120ms;
+}
+#details .mark svg:last-child {
+  opacity: 0;
+  transform: scale(0.6);
+  stroke-width: 2.7;
+  color: var(--blue);
+}
+#details .done .mark svg:first-child {
+  opacity: 0;
+  transform: scale(0.6);
+}
+#details .done .mark svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+#details button.done {
+  color: var(--blue);
+}
+#placeLine,
+#details {
+  transition: opacity 0.14s;
+}
+#card.dragging :is(#placeLine, #details) {
+  opacity: 0.4;
+}
+#details button:active {
+  background: var(--soft);
+}
+.shuffleGroup {
+  position: relative;
+}
+#shuffle svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+#shuffleTip {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 9px);
+  background: var(--ink);
+  color: white;
+  padding: 7px 11px;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(4px, -50%);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+#shuffle:focus-visible + #shuffleTip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (hover: hover) and (pointer: fine) {
+  #details button:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  #details button:hover .mark,
+  #shuffle:hover {
+    color: var(--blue);
+  }
+  #shuffle:hover + #shuffleTip {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: 0.35s;
+  }
+}
+#shuffle:active {
+  color: var(--blue);
+  transform: scale(0.94);
+}
+@media (max-width: 720px) {
+  #card {
+    --data-size: 12px;
+  }
+  #placeLine {
+    font-size: 14px;
+    height: 43px;
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  #card .spot {
+    height: calc(2.22 * var(--type) + 30px);
+  }
+  #card .actions {
+    margin-top: 4px;
+  }
+  #details {
+    margin-inline: -2px;
+  }
+}
+@media (max-width: 374px), (max-height: 520px) and (min-width: 550px) {
+  #card {
+    --data-size: 10.8px;
+  }
+  #placeLine {
+    height: 40px;
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  #placeLine svg {
+    width: 16px;
+    height: 16px;
+  }
+  #details button {
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  #details .mark {
+    width: 14px;
+    height: 14px;
+  }
+  #card #copyLink {
+    gap: 5px;
+  }
+  #card #words span:first-child {
+    padding-right: 24px;
+  }
+  #card .spot {
+    height: 99px;
+  }
+}
+@media (max-height: 500px) and (min-width: 550px) {
+  .tools {
+    bottom: 24px;
+  }
+  #card {
+    bottom: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shuffleTip,
+  #details .mark svg {
+    transition: none;
+  }
+}
+
+@media (max-height: 345px) and (min-width: 550px) {
+  #card {
+    bottom: 7px;
+    --type: 29px;
+    --size: 54px;
+  }
+  #card .spot {
+    height: 88px;
+  }
+  #placeLine {
+    height: 37px;
+  }
+  #details {
+    margin-top: 0;
+  }
+  #card .actions {
+    margin-top: 2px;
+  }
+  #map .maplibregl-ctrl-bottom-right {
+    max-width: 36%;
+  }
+}
+@media (max-height: 520px) and (min-width: 721px) {
+  .tools .zoom {
+    display: none;
+  }
+}
+
+@media print {
+  body:has(#createCard[open]) > *:not(#createCard) {
+    display: none !important;
+  }
+  body:has(#createCard[open]) #createCard {
+    display: block !important;
+    position: static;
+    height: auto;
+    max-height: none;
+    width: 100%;
+    max-width: none;
+    box-shadow: none;
+  }
+  #createCard > *:not(#cardtab),
+  #cardtab > *:not(#png) {
+    display: none !important;
+  }
+  #cardtab {
+    display: block !important;
+  }
+  #png {
+    width: 100%;
+    border: 0;
+  }
+  dialog::backdrop {
+    background: none !important;
+  }
 }

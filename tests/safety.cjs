@@ -49,11 +49,14 @@ async function verify(browser) {
   async function cannotExport() {
     await p.keyboard.press('Escape');
     assert.equal(await p.isVisible('#card'), false);
+    await p.click('#more');
     for (const id of ['saveBtn', 'toWeb']) {
-      await p.click('#' + id);
-      assert.equal(await p.locator('dialog[open]').count(), 0, 'Export opened without a valid pin');
+      assert(await p.isDisabled('#' + id), 'No exports without a valid pin');
+      await p.evaluate((id) => $(id).onclick(), id);
+      assert.equal(await p.locator('#createCard[open], #website[open]').count(), 0);
       assert.match(await p.innerText('#toast'), /Choose a spot/);
     }
+    await p.keyboard.press('Escape');
   }
   await load('#' + address.replace('5RX', '5R2'));
   await checkPolicy();
@@ -69,6 +72,20 @@ async function verify(browser) {
     assert(await p.isVisible('#guard[open]'), hash);
     await cannotExport();
   }
+  await load('');
+  const round = await p.evaluate(() => {
+    const pins = [];
+    for (let i = 0; i < landmarks.length; i++) {
+      $('shuffle').click();
+      const s = parseVerifiedLink(fullLink(selected).split('#')[1]);
+      if (!s || s.plus !== selected.plus || $('placeLine').title !== place) return [];
+      pins.push(s.plus);
+    }
+    return pins;
+  });
+  assert.equal(new Set(round).size, 60);
+  await p.click('#shuffle');
+  assert.notEqual(await p.evaluate(() => selected.plus), round.at(-1));
   await load('');
   await p.fill('#q', '# ' + globalTower);
   await p.press('#q', 'Enter');
@@ -104,6 +121,11 @@ async function verify(browser) {
   ]) {
     assert.equal(await p.evaluate((u) => mapPin(u), url), null, url);
   }
+  const cardHeight = await p.locator('#card').evaluate(el => el.offsetHeight);
+  await p.click('#locate');
+  await p.evaluate(() => resolveGPS({ coords: { latitude: 51.505476, longitude: -0.075405, accuracy: 6 } }));
+  assert.equal(await p.locator('#card').evaluate(el => el.offsetHeight), cardHeight);
+  assert.doesNotMatch(await p.innerText('#card'), /accuracy/i);
   await p.click('#locate');
   await p.fill('#q', '0,0');
   await p.press('#q', 'Enter');
@@ -120,6 +142,7 @@ async function verify(browser) {
   ]) {
     await p.fill('#q', code);
     await p.press('#q', 'Enter');
+    await p.click('#more');
     await p.click('#saveBtn');
     const src = await p.getAttribute('#png', 'src');
     const img = PNG.sync.read(Buffer.from(src.split(',')[1], 'base64'));
@@ -129,7 +152,10 @@ async function verify(browser) {
     assert(Math.abs((topLeftCorner.x + bottomRightCorner.x) / 2 - 1198) < 2);
     await p.keyboard.press('Escape');
   }
+  await p.click('#more');
   await p.click('#saveBtn');
+  assert(!(await p.isVisible('#editFields')));
+  await p.click('#editCard');
   await p.fill('#titleInput', 'My gate');
   await p.fill('#note', 'Ring twice');
   await p.setInputFiles('#picture', {
@@ -141,7 +167,7 @@ async function verify(browser) {
   await p.evaluate(() => (window.lastPhoto = entrance));
   await p.emulateMedia({ media: 'print' });
   assert(await p.isVisible('#png'));
-  for (const id of ['#card', '#titleInput', '#sendtabs', 'header'])
+  for (const id of ['#card', '#titleInput', '#editCard', 'header'])
     assert(!(await p.isVisible(id)));
   await p.emulateMedia({ media: 'screen' });
   await p.keyboard.press('Escape');
@@ -152,7 +178,10 @@ async function verify(browser) {
     null,
     '',
   ]);
+  await p.click('#more');
   await p.click('#saveBtn');
+  assert(!(await p.isVisible('#editFields')));
+  await p.click('#editCard');
   await p.fill('#titleInput', 'Gate');
   await p.fill('#note', 'Knock twice');
   await p.setInputFiles('#picture', {
@@ -163,7 +192,8 @@ async function verify(browser) {
   await p.waitForFunction(() => entrance?.width === 20);
   await p.keyboard.press('Escape');
   for (const expectedVersion of ['v2g', 'v2']) {
-    await p.click('#brand');
+    await p.click('#more');
+    await p.click('#aboutBtn');
     if (!(await p.isVisible('#switchWords'))) await p.locator('#about summary').first().click();
     await p.click('#switchWords');
     assert.deepEqual(
@@ -172,10 +202,11 @@ async function verify(browser) {
     );
   }
   await load('#' + other);
-  assert(await p.isVisible('#doorWords'));
-  assert(!(await p.isVisible('#viewOptions')));
+  for (const selector of ['#brand', '#more', '#words', '#copyLink', '#goBtn', '#qr'])
+    assert(await p.isVisible(selector), `Shared links must show ${selector}`);
+  assert.equal(await p.textContent('#words'), other.split('/')[1]);
   await p.emulateMedia({ media: 'print' });
-  assert(await p.isVisible('#doorWords'));
+  assert(await p.isVisible('#words'));
   await p.emulateMedia({ media: 'screen' });
   await p.goto(file('offline') + '#' + other);
   await checkPolicy();

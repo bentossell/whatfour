@@ -98,9 +98,11 @@ const app =
   [
     read('scripts/offline.js'),
     read('pins/pin.js'),
-    ...['site/app.js', 'site/embed/widget.js', 'site/embed/panel.js', 'site/embed/map.js']
+    `const destinations=${inlineJSON(JSON.parse(read('site/landmarks.json')))};`,
+    ...['site/app.js', 'site/interaction.js', 'site/locations.js', 'site/embed/widget.js', 'site/embed/panel.js', 'site/embed/map.js']
       .map(read)
       .map(host),
+    'route(true);\nstartMap();',
   ].join('\n');
 const html = fill(host(read('site/page.html')).replaceAll('<!--LOGO-->', logo), {
   '<!--HEAD-->': head('/', 'Four words, a QR code and directions for any spot on Earth.'),
@@ -109,7 +111,9 @@ const html = fill(host(read('site/page.html')).replaceAll('<!--LOGO-->', logo), 
   '/*PAIRED*/': read('src/paired-v2.js'),
   '/*APPLICATION*/': app,
   '/*WEBCSS*/': read('site/embed/panel.css'),
-  '<!--WEBSITE-->': read('site/embed/panel.html'),
+  '<!--WEBSITE-->': read('site/embed/panel.html')
+    .replace('Add to your website', 'Embed')
+    .replace('<!--MAP_EDIT-->', '<button class="btn" id="editEmbed" aria-expanded="false"><i data-i="pencil"></i>Edit</button>'),
   '/*QRLIB*/': read(nm + 'qrcode-generator/dist/qrcode.js'),
   '/*MAPLIB*/': read(nm + 'maplibre-gl/dist/maplibre-gl.js').replace(
     /\/\/# sourceMappingURL=.*/g,
@@ -145,6 +149,6 @@ require('./site/embed/production.cjs');
 const config = JSON.parse(read('vercel.json'));
 if (selfHosted)
   config.redirects = config.redirects.filter(
-    (r) => r.destination !== 'https://whatfour.org/:path*' && r.destination !== 'https://mapfold.org/:path*',
+    (r) => !r.destination.startsWith('https://whatfour.org/'),
   );
 fs.writeFileSync('dist/vercel.json', JSON.stringify(config, null, 2) + '\n');

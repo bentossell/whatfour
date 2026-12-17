@@ -53,7 +53,7 @@ function scan(b) {
       const code = await p.evaluate(() => navigator.clipboard.readText());
       assert.equal(code, await p.inputValue('#webSource'));
       assert(!/[\r\n]|<script|<iframe/.test(code));
-      assert.equal(code.includes('mapfold.org/#' + sample), !gps);
+      assert.equal(code.includes('whatfour.org/#' + sample), !gps);
       const q = await c.newPage();
       await q.setContent(code);
       assert.equal(await q.locator('details a').count(), 4);
@@ -136,13 +136,34 @@ function scan(b) {
     await p.waitForFunction(() => ready);
     await p.waitForFunction(() => map.areTilesLoaded(), null, { timeout: 19000 });
     await snap('finder');
+    assert.equal(await p.innerText('#placeName'), 'Tower Bridge');
+    assert.equal(await p.innerText('#placeArea'), 'London');
+    assert.equal(await p.innerText('#copyLink'), 'Copy link');
+    for (const [id, text] of [['gpsCopy', '51.5054875, -0.0753906'], ['plusCopy', '9C3XGW4F+5RX']]) {
+      await p.click('#' + id);
+      assert.equal(await p.evaluate(() => navigator.clipboard.readText()), text);
+      assert(await p.isVisible('#' + id + '.done'));
+    }
+    await p.click('#more');
     await p.click('#toWeb');
     await p.waitForSelector('#webExample img');
-    assert((await p.inputValue('#webSource')).includes('https://mapfold.org/#' + sample));
+    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
     await p.click('#webClose');
-    await p.click('#shareBtn');
-    if (prod) assert((await p.innerText('#draft')).includes('https://mapfold.org/#' + sample));
-    await p.click('[data-view=cardtab]');
+    await p.click('#words');
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), sample.split('/')[0]);
+    await p.click('#copyLink');
+    assert.equal(
+      await p.evaluate(() => navigator.clipboard.readText()),
+      'https://whatfour.org/#' + sample,
+    );
+    assert.equal(await p.locator('dialog[open]').count(), 0);
+    assert.equal(scan(await p.locator('#code').screenshot()), 'geo:51.5054875,-0.0753906');
+    await p.click('#qr');
+    assert.equal(scan(await p.locator('#largeQR').screenshot()), 'geo:51.5054875,-0.0753906');
+    await p.click('#coords');
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '51.5054875, -0.0753906');
+    await p.click('#more');
+    await p.click('#saveBtn');
     await p.waitForSelector('#png');
     const data = await p.getAttribute('#png', 'src');
     const png = Buffer.from(data.split(',')[1], 'base64');
@@ -151,7 +172,43 @@ function scan(b) {
     await p.keyboard.press('Escape');
     for (const name of ['data/grammar-v2.json', 'data/english-global.txt'])
       assert.equal(await p.evaluate((n) => ARCHIVE.files[n], name), fs.readFileSync(name, 'utf8'));
-    assert.equal(await p.locator('#codec').textContent(), fs.readFileSync('src/global-v2.js', 'utf8'));
+    assert.equal(
+      await p.locator('#codec').textContent(),
+      fs.readFileSync('src/global-v2.js', 'utf8'),
+    );
+    // Moving the marker previews words but must not commit or copy a location until release.
+    const pin = p.locator('#map .pin');
+    const box = await pin.boundingBox();
+    const before = await p.evaluate(() => [location.hash, $('card').offsetHeight, map.getZoom()]);
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(box.x + 105, box.y + 86, { steps: 4 });
+    await p.waitForFunction(() => $('card').inert && $('words').textContent !== selected.words);
+    assert.deepEqual(
+      await p.evaluate(() => [location.hash, $('card').offsetHeight, map.getZoom()]),
+      before,
+    );
+    await p.mouse.up();
+    const moved = await p.evaluate(() => selected);
+    assert.notEqual(moved.plus, sample.split('/')[1]);
+    assert.equal(await p.textContent('#words'), moved.words);
+    assert.equal(await p.textContent('#plusCopy .value'), moved.plus);
+    assert.equal(await p.textContent('#gpsCopy .value'), await p.evaluate(() => coords(selected)));
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '51.5054875, -0.0753906');
+    await p.click('#copyLink');
+    assert.equal(
+      await p.evaluate(() => navigator.clipboard.readText()),
+      `https://whatfour.org/#${moved.words}/${moved.plus}`,
+    );
+    assert.equal(
+      scan(await p.locator('#code').screenshot()),
+      await p.evaluate(() => geo(selected)),
+    );
+    await pin.focus();
+    await p.keyboard.press('ArrowRight');
+    assert.notEqual(await p.evaluate(() => selected.plus), moved.plus);
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.evaluate(() => selected.plus), moved.plus);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto('about:blank');
     await p.goto(file + '#' + globalOther);
@@ -159,42 +216,66 @@ function scan(b) {
       timeout: 19500,
     });
     await snap('recipient');
-    assert((await p.innerText('#receiverTop')).includes('WhatFour'));
-    await p.click('#entrance');
+    for (const selector of ['#brand', '#more', '#words', '#copyLink', '#goBtn', '#qr'])
+      assert(await p.isVisible(selector), `Shared links must show ${selector}`);
+    await p.click('#words');
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), globalOther.split('/')[0]);
+    await p.click('#copyLink');
+    assert.equal(
+      await p.evaluate(() => navigator.clipboard.readText()),
+      'https://whatfour.org/#' + globalOther,
+    );
+    await p.click('#map .pin');
     await p.waitForTimeout(700);
     await p.mouse.click(95, 194);
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGV6G+HXX');
-    await p.click('#doorGo');
+    await p.click('#qr');
+    assert.equal(
+      scan(await p.locator('#largeQR').screenshot()),
+      await p.evaluate(() => geo(selected)),
+    );
+    await p.keyboard.press('Escape');
+    await p.click('#goBtn');
     assert.equal(await p.locator('#routeList a').count(), 3);
     await p.keyboard.press('Escape');
+    await p.locator('#map .pin').press('ArrowRight');
+    assert.equal(await p.evaluate(() => location.hash), '');
+    assert.notEqual(await p.evaluate(() => selected.plus), '9C3XGV6G+HXX');
+    await p.goBack();
+    await p.waitForFunction(() => receiving && selected.plus === '9C3XGV6G+HXX');
     await p.goto(file + '#' + legacySample);
     await p.waitForFunction(() => receiving && selected.version === 'v2');
     await p.goto(file + '#' + sample);
     await p.waitForFunction(() => receiving && selected.version === 'v2');
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
-    assert.equal(await p.evaluate(() => fullLink(selected)), 'https://mapfold.org/#' + sample);
+    assert.equal(await p.evaluate(() => fullLink(selected)), 'https://whatfour.org/#' + sample);
     await p.goto(file + '#' + sample.replace('5RX', '5R2'));
     await p.waitForSelector('#move[open]');
     assert.equal(await p.evaluate(() => receiving), false);
     await p.goto(file + '#' + globalTower);
-    await p.waitForFunction(() => receiving && selected.words === 'playpen.paperboy.valet.hedgehog');
+    await p.waitForFunction(
+      () => receiving && selected.words === 'playpen.paperboy.valet.hedgehog',
+    );
     await p.goto(file + '#v2/playpen.paperboy.valet.hedgehog/9C3XGW4F+5RX');
     await p.waitForSelector('#move[open]');
     assert.equal(await p.evaluate(() => receiving), false);
     await p.goto('about:blank');
     await p.goto(file);
-    await p.click('#shareBtn');
-    await p.click('#embed');
+    await p.click('#more');
+    await p.click('#toWeb');
+    assert(!(await p.isVisible('#webName')));
+    await p.click('#editEmbed');
+    assert(await p.isVisible('#webName'));
     await p.waitForSelector('#webExample img');
-    assert((await p.inputValue('#webSource')).includes('https://mapfold.org/#' + sample));
+    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
     console.log(
       'Map, archived data and codecs, card QR, recipient, immutable pin, v2/v2g and invalid links passed',
     );
     if (prod && process.env.WHATFOUR_LEGACY_ORIGIN) {
       for (const s of [globalTower, globalOther, sample]) {
         await p.goto(old + '#' + s);
-        await p.waitForFunction((w) => receiving && selected.words === w, s.split('/')[1]);
-        assert.equal(await p.evaluate(() => selected.plus), s.split('/')[2]);
+        await p.waitForFunction((w) => receiving && selected.words === w, s.split('/')[0]);
+        assert.equal(await p.evaluate(() => selected.plus), s.split('/')[1]);
       }
       console.log('Legacy origin v2 and v2g passed');
     }

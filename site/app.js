@@ -6,13 +6,19 @@ const $ = (id) => document.getElementById(id),
     JSON.parse(ARCHIVE.files['data/grammar-v2.json']),
     ARCHIVE.files['data/tiles-v2.gamma64'],
   );
-const dark = matchMedia('(prefers-color-scheme:dark)'),
-  phone = matchMedia('(max-width:720px)'),
+const phone = matchMedia('(max-width:720px)'),
   motion = matchMedia('(prefers-reduced-motion:reduce)');
 const icons = {
+  shuffle:
+    'M3 6h2.3c4.8 0 7.1 12 12.2 12H21m-3.5-3.5L21 18l-3.5 3.5M3 18h2.3c1.9 0 3.5-1.9 4.8-4m3.8-4.8C15.2 7.4 16.3 6 18 6h3m-3.5-3.5L21 6l-3.5 3.5',
+  globe:
+    '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.1" ry="9.5"/><path d="M2.5 12h19"/>',
+  plusCode:
+    '<path stroke-width="2.6" d="M4 12h16M12 4v16"/><path stroke-width="3.3" d="M5 5h.01M19 5h.01M5 19h.01M19 19h.01"/>',
+  menu: 'M3 9h18M3 15h18',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h5M6 14h3M16 10h2v2h-2z"/>',
+  check: 'M4 12l5 5L20 6',
   pencil: 'm15 5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.9 15Z',
-  down: 'M6 9l6 6 6-6',
-  mail: 'M3 5h18v14H3zM3 5l9 8 9-8',
   html: 'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
   camera: '<path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
@@ -28,12 +34,10 @@ const icons = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   layers: 'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
-  share: 'M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3',
   download: 'M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6',
   dir: 'M12 2 2 12l10 10 10-10zM8.5 14v-3H16m-2.5-2.5L16 11l-2.5 2.5',
   link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5m2 6a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19',
   out: 'M6 18 18 6M6 6h12v12',
-  print: 'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v8H6zM17 12h1',
 };
 function icon(i) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[i][0] === '<' ? icons[i] : '<path d="' + icons[i] + '"/>'}</svg>`;
@@ -42,7 +46,7 @@ document.querySelectorAll('[data-i]').forEach((el) => (el.outerHTML = icon(el.da
 addEventListener('keydown', (e) => {
   if (e.key === 'Tab') document.documentElement.dataset.kbd = '';
 });
-addEventListener('pointerdown', () => delete document.documentElement.dataset.kbd);
+addEventListener('pointerdown', () => delete document.documentElement.dataset.kbd, true);
 let toastTimer;
 function toast(msg) {
   clearTimeout(toastTimer);
@@ -81,6 +85,7 @@ async function copy(text, msg) {
     el.remove();
     if (!ok) return prompt('Copy this address', text);
   }
+  if (typeof msg === 'function') return msg();
   hide();
   toast(msg);
 }
@@ -98,8 +103,7 @@ function saveText(text, name, mime = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(u), 20000);
 }
 const coords = (s) => pinDecimal(s.lat).toFixed(7) + ', ' + pinDecimal(s.lng).toFixed(7),
-  geo = (s) => 'geo:' + coords(s).replace(' ', ''),
-  shareable = /^https?:$/.test(location.protocol);
+  geo = (s) => 'geo:' + coords(s).replace(' ', '');
 function metersBetween([lng1, lat1], [lng2, lat2]) {
   const rad = Math.PI / 180,
     dLat = (lat2 - lat1) * rad,
@@ -146,34 +150,33 @@ function makePinNode() {
   const node = document.createElement('div');
   node.className = 'pin';
   node.innerHTML =
-    '<svg viewBox="0 0 38 48" style="stroke:white;stroke-width:2.5;fill:#2456f5"><path d="M19 46C16 42 2 29 2 19a17 17 0 1 1 34 0c0 10-14 23-17 27Z"/><circle cx="19" cy="19" r="5.5" fill="white"/></svg>';
+    '<div class="ripple" aria-hidden="true"></div><svg aria-hidden="true" viewBox="0 0 38 48" style="stroke:white;stroke-width:2.5;fill:#2456f5"><path d="M19 46C16 42 2 29 2 19a17 17 0 1 1 34 0c0 10-14 23-17 27Z"/><circle cx="19" cy="19" r="5.5" fill="white"/></svg>';
   return node;
-}
-function fit() {
-  if ($('card').hidden) return;
-  if (innerWidth < 390 || innerWidth > 1060) $('q').placeholder = 'Place, words or GPS';
-  else $('q').placeholder = 'Search places, words or GPS';
-  const w = $('words');
-  w.style.fontSize = '';
-  const initial = parseFloat(getComputedStyle(w).fontSize);
-  const need = Math.max(...Array.from(w.children, (s) => s.scrollWidth));
-  const max = w.parentElement.clientWidth - $('qr').offsetWidth - 6;
-  if (need > max) w.style.fontSize = Math.floor((initial * max) / need) + 'px';
 }
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--height', $('card').offsetHeight + 'px');
   fit();
 }).observe($('card'));
 document.fonts.ready.then(fit);
+function setShared(shared) {
+  if (receiving) clearArrival();
+  receiving = shared;
+  const label = shared ? 'Show my distance to the pin' : 'Find me';
+  $('locate').title = label;
+  $('locate').setAttribute('aria-label', label);
+}
 function clearSelection() {
+  setShared(false);
   visit++;
   selected = null;
   $('card').hidden = true;
-  document.title = 'WhatFour · Share a location';
+  clearConfirm();
+  $('addressStatus').textContent = '';
+  document.title = 'WhatFour · Four words for any spot';
   if (mapProvider === 'apple' && appleMap) {
     if (applePin) {
       appleMap.removeAnnotation(applePin);
-      applePin = null;
+      applePin = applePinEl = null;
     }
     if (appleSpot) {
       appleMap.removeOverlay(appleSpot);
@@ -187,54 +190,60 @@ function clearSelection() {
   $('note').value = '';
   custom = '';
 }
-function pick(s, name = '', move = true, accuracy = null, { switchingAlias = false } = {}) {
-  finder(false);
+function pick(s, name = '', move = true, { keepCard = false, shared = false } = {}) {
   if (!s) return;
+  const wasShared = receiving;
+  setShared(shared);
   clearResults();
   hide();
   $('card').hidden = false;
   visit++;
-  const keepDetails = switchingAlias && selected?.plus === s.plus;
+  const keepDetails = keepCard && selected?.plus === s.plus;
   selected = s;
   if (!keepDetails) {
     custom = '';
     resetPhoto();
     $('note').value = '';
-    $('accuracy').hidden = accuracy === null;
   }
-  $('decimals').textContent = coords(s);
-  place = name || (s.plus === start.plus ? 'Tower Bridge, London' : 'Selected spot');
-  $('name').textContent = custom || place;
-  const p = s.words.split('.');
-  $('words').innerHTML =
-    `<span>${p[0]}<b>.</b>${p[1]}<b>.</b></span><span>${p[2]}<b>.</b>${p[3]}</span>`;
-  $('words').ariaLabel = 'Copy ' + s.words;
+  place =
+    name ||
+    landmarkByCode.get(s.plus)?.label ||
+    (s.plus === start.plus ? 'Tower Bridge, London' : 'Selected spot');
+  writeAddress(s);
+  updateDetails(s, name);
   $('coords').querySelector('span').textContent = coords(s);
-  $('olc').querySelector('span').textContent = s.plus;
   qr($('code'), geo(s));
-  if (accuracy !== null)
-    $('accuracy').textContent =
-      `GPS accuracy ±${Math.ceil(accuracy)} m. Check the pin before sharing.`;
   document.title = s.words + ' · WhatFour';
   try {
-    history.replaceState(null, '', '#' + s.words + '/' + s.plus);
+    // Only incoming links have a fragment. Refresh restores the last editable
+    // selection, and Back returns to the original link after a deliberate move.
+    if (!shared) {
+      const method = wasShared && location.hash ? 'pushState' : 'replaceState';
+      history[method]({ spot: s.words + '/' + s.plus }, '', location.pathname + location.search);
+    }
   } catch {}
   fit();
   renderPin();
-  if (move && map) focusSpot(18.8);
+  land();
+  if (wasShared !== shared && map) grid();
+  if (move && map) focusSpot(shared ? initialZoom(s) : 18.8);
 }
 // Map viewport, layers and geolocation
 function offset() {
-  if (receiving) return doorOffset();
   if ($('card').hidden) return [0, 0];
-  if (innerHeight <= 490) return [Math.min(145, innerWidth * 0.25), 0];
-  if (phone.matches) return [0, -Math.round(($('card').offsetHeight - 40) / 2)];
-  if (innerWidth < 950) return [185, 0];
-  return [0, 0];
+  if (phone.matches && (innerHeight > 520 || innerWidth < 550))
+    return [0, -Math.round($('card').offsetHeight / 2)];
+  return [
+    Math.round(Math.max(innerWidth * 0.135, $('card').getBoundingClientRect().right * 0.45)),
+    0,
+  ];
 }
 function appleViewSize() {
   const el = $('map');
-  return [Math.max(el.clientWidth || innerWidth, 200), Math.max(el.clientHeight || innerHeight, 200)];
+  return [
+    Math.max(el.clientWidth || innerWidth, 200),
+    Math.max(el.clientHeight || innerHeight, 200),
+  ];
 }
 function appleRegionFor(lat, lng, z, off = [0, 0]) {
   const [w, h] = appleViewSize(),
@@ -243,7 +252,7 @@ function appleRegionFor(lat, lng, z, off = [0, 0]) {
     cosLat = Math.max(0.05, Math.cos((clampedLat * Math.PI) / 180)),
     latDelta = Math.min(150, lngDelta * cosLat * (h / w)),
     centerLat = Math.max(-85, Math.min(85, clampedLat + (off[1] / h) * latDelta)),
-    centerLng = ((((lng - (off[0] / w) * lngDelta) + 180) % 360) + 360) % 360 - 180;
+    centerLng = ((((lng - (off[0] / w) * lngDelta + 180) % 360) + 360) % 360) - 180;
   return new mapkit.CoordinateRegion(
     new mapkit.Coordinate(centerLat, centerLng),
     new mapkit.CoordinateSpan(latDelta, lngDelta),
@@ -254,18 +263,25 @@ function appleZoom() {
   const [w] = appleViewSize();
   return Math.log2((360 * (w / 512)) / Math.max(appleMap.region.span.longitudeDelta, 1e-7));
 }
-function focusSpot(z) {
+function focusSpot(z, animate = !motion.matches) {
   if (!map || $('card').hidden || !selected) return;
   if (mapProvider === 'apple' && appleMap) {
-    const region = appleRegionFor(selected.lat, selected.lng, z, offset());
-    appleMap.setRegionAnimated(region, !motion.matches);
+    // MapKit hybrid imagery stops at 18. Asking for a tighter region makes
+    // MapKit adjust the viewport again after the animation.
+    const region = appleRegionFor(
+      selected.lat,
+      selected.lng,
+      satellite ? Math.min(z, 18) : z,
+      offset(),
+    );
+    appleMap.setRegionAnimated(region, animate);
     return;
   }
   map.easeTo({
     center: [selected.lng, Math.max(-85.0511, Math.min(85.0511, selected.lat))],
     zoom: z,
     offset: offset(),
-    duration: motion.matches ? 0 : 450,
+    duration: animate ? 450 : 0,
   });
 }
 function renderPin() {
@@ -282,7 +298,7 @@ function renderPin() {
         appleMap.removeOverlay(appleSpot);
         appleSpot = null;
       }
-      toast('Outside map coverage. Use the coordinates on the card.');
+      toast('Outside map coverage. Open the QR code for coordinates.');
       return;
     }
     const z = appleZoom(),
@@ -292,15 +308,17 @@ function renderPin() {
       applePinEl?.classList.toggle('tight', z >= 18);
     } else {
       applePinEl = makePinNode();
+      bindPin(applePinEl);
       applePinEl.classList.toggle('tight', z >= 18);
       const opts = { anchorOffset: new DOMPoint(0, 0) };
-      if (mapkit.Annotation.CollisionMode) opts.collisionMode = mapkit.Annotation.CollisionMode.None;
+      if (mapkit.Annotation.CollisionMode)
+        opts.collisionMode = mapkit.Annotation.CollisionMode.None;
       if (mapkit.Annotation.DisplayPriority)
         opts.displayPriority = mapkit.Annotation.DisplayPriority.Required;
       applePin = new mapkit.Annotation(coord, () => applePinEl, opts);
       appleMap.addAnnotation(applePin);
     }
-    const pale = satellite || dark.matches;
+    const pale = satellite;
     if (z >= 17.8) {
       const pts = [
         new mapkit.Coordinate(s.south, s.west),
@@ -330,8 +348,11 @@ function renderPin() {
   }
   if (!visible) {
     marker.remove();
-    toast('Outside map coverage. Use the coordinates on the card.');
-  } else marker.setLngLat([s.lng, s.lat]).addTo(map);
+    toast('Outside map coverage. Open the QR code for coordinates.');
+  } else {
+    marker.setLngLat([s.lng, s.lat]);
+    if (!marker.getElement().isConnected) marker.addTo(map);
+  }
   const src = map.getSource('spot');
   if (src)
     src.setData(
@@ -376,7 +397,7 @@ function grid() {
       r = reg.center.longitude + reg.span.longitudeDelta / 2 + 0.0004,
       y = reg.center.latitude - reg.span.latitudeDelta / 2 - 0.0004,
       t = reg.center.latitude + reg.span.latitudeDelta / 2 + 0.0004,
-      pale = satellite || dark.matches,
+      pale = satellite,
       opacity = z >= 20 ? 0.18 : z >= 18.7 ? 0.12 : ((z - 17.8) / 0.9) * 0.12,
       style = new mapkit.Style({
         strokeColor: pale ? '#fff' : '#1c1c1a',
@@ -429,12 +450,11 @@ function grid() {
   map.getSource('cells').setData({ type: 'MultiLineString', coordinates: ls });
 }
 function mapStyle() {
-  return 'https://tiles.openfreemap.org/styles/' + (dark.matches ? 'dark' : 'liberty');
+  return 'https://tiles.openfreemap.org/styles/liberty';
 }
 function mapFailed() {
   if (ready) return;
   $('map').hidden = true;
-  if (receiving) $('viewOptions').hidden = true;
   $('fallbackTitle').textContent = 'Map unavailable';
   $('fallbackText').textContent =
     'Four words, GPS, Plus Codes and cards still work. Reconnect and reload for map tiles.';
@@ -443,44 +463,48 @@ function mapFailed() {
   document.querySelector('.zoom').hidden = true;
 }
 function layers() {
-  const light = !dark.matches;
   // Liberty replaces flat footprints with extrusions at z14. Keep the flat
   // layer at door-level zoom so roofs never obscure the selected entrance.
   const buildings = map.getLayer('building');
   if (buildings?.type === 'fill') {
-    map.setLayerZoomRange('building', buildings.minzoom ?? (light ? 13 : 12), 24);
-    map.setPaintProperty('building', 'fill-color', light ? '#dedbd3' : '#35363b');
-    map.setPaintProperty('building', 'fill-outline-color', light ? '#99958a' : '#797c84');
+    map.setLayerZoomRange('building', buildings.minzoom ?? 13, 24);
+    map.setPaintProperty('building', 'fill-color', '#dedbd3');
+    map.setPaintProperty('building', 'fill-outline-color', '#99958a');
   }
-  if (light)
-    for (const layer of map.getStyle().layers) {
-      const id = layer.id;
-      const fill = {
-        water: '#a6d7ef',
-        park: '#c8e6c0',
-        landcover_grass: '#93cf90',
-        landcover_wood: '#b1d9ab',
-        landuse_residential: '#f3f1ec',
-        landuse_school: '#f0eee4',
-        landuse_hospital: '#f6eae7',
-        landuse_pitch: '#b1dcb0',
-      }[id];
-      if (fill && layer.type === 'fill') map.setPaintProperty(id, 'fill-color', fill);
-      if (
-        id === 'building-3d' ||
-        id.includes('shield') ||
-        id === 'park_outline' ||
-        id.includes('one_way') ||
-        id === 'poi_r20'
-      )
-        map.setLayoutProperty(id, 'visibility', 'none');
-      if (layer.type === 'line' && /^(bridge|tunnel|road)_/.test(id)) {
-        if (/casing/.test(id)) map.setPaintProperty(id, 'line-color', '#dfdbd3');
-        else if (/motorway|primary|secondary/.test(id))
-          map.setPaintProperty(id, 'line-color', '#fffdf7');
-        else if (id.includes('path')) map.setPaintProperty(id, 'line-color', '#d1cdc2');
-      }
+  placeLayers.clear();
+  for (const layer of map.getStyle().layers) {
+    const id = layer.id;
+    if (
+      layer.type === 'symbol' &&
+      layer['source-layer'] === 'poi' &&
+      layer.layout?.visibility !== 'none'
+    )
+      placeLayers.add(id);
+    const fill = {
+      water: '#a6d7ef',
+      park: '#c8e6c0',
+      landcover_grass: '#93cf90',
+      landcover_wood: '#b1d9ab',
+      landuse_residential: '#f3f1ec',
+      landuse_school: '#f0eee4',
+      landuse_hospital: '#f6eae7',
+      landuse_pitch: '#b1dcb0',
+    }[id];
+    if (fill && layer.type === 'fill') map.setPaintProperty(id, 'fill-color', fill);
+    if (
+      id === 'building-3d' ||
+      id.includes('shield') ||
+      id === 'park_outline' ||
+      id.includes('one_way')
+    )
+      map.setLayoutProperty(id, 'visibility', 'none');
+    if (layer.type === 'line' && /^(bridge|tunnel|road)_/.test(id)) {
+      if (/casing/.test(id)) map.setPaintProperty(id, 'line-color', '#dfdbd3');
+      else if (/motorway|primary|secondary/.test(id))
+        map.setPaintProperty(id, 'line-color', '#fffdf7');
+      else if (id.includes('path')) map.setPaintProperty(id, 'line-color', '#d1cdc2');
     }
+  }
   for (const id of ['cells', 'spot']) map.addSource(id, { type: 'geojson', data: empty() });
   map.addLayer({
     id: 'cells',
@@ -489,7 +513,7 @@ function layers() {
     minzoom: 17.8,
     paint: {
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 17.8, 0, 18.7, 0.12, 20, 0.18],
-      'line-color': light ? '#1c1c1a' : '#fff',
+      'line-color': '#1c1c1a',
       'line-width': 1,
     },
   });
@@ -505,43 +529,41 @@ function layers() {
     type: 'line',
     source: 'spot',
     minzoom: 17.8,
-    paint: { 'line-color': light ? '#2456f5' : '#fff', 'line-width': 2 },
+    paint: { 'line-color': '#2456f5', 'line-width': 2 },
   });
+  togglePlaces($('places').getAttribute('aria-pressed') === 'true');
   arrivalLayers();
-  colorLayers();
   renderPin();
   grid();
 }
-function colorLayers() {
-  if (mapProvider === 'apple' && appleMap) {
-    appleMap.mapType = satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard;
-    appleMap.colorScheme = dark.matches
-      ? mapkit.Map.ColorSchemes.Dark
-      : mapkit.Map.ColorSchemes.Light;
-    renderPin();
-    grid();
-    updateFix();
-    return;
-  }
-  if (!map?.getLayer?.('cells')) return;
-  const pale = dark.matches;
-  map.setPaintProperty('cells', 'line-color', pale ? '#fff' : '#1c1c1a');
-  map.setPaintProperty('edge', 'line-color', pale ? '#fff' : '#2456f5');
-}
 function initialZoom(center) {
-  return receiving
-    ? pinZoom()
-    : center.plus === start.plus
-      ? phone.matches
-        ? 15.25
-        : 15.75
-      : 18.7;
+  if (center.plus === start.plus) return phone.matches ? 15.25 : 15.75;
+  return landmarkByCode.get(center.plus)?.zoom ?? (receiving ? 16.6 : 18.7);
+}
+// Keep an incoming destination safe from stray taps, without a second UI.
+function ignoreMapTap() {
+  if ($('results').children.length) {
+    clearResults();
+    q.blur();
+    return true;
+  }
+  if (!receiving) return false;
+  toast('Drag the pin to move it.');
+  return true;
+}
+function dropPin(s) {
+  if (!s || s.plus === selected?.plus) return;
+  const zoom = map.getZoom();
+  pick(s, '', false);
+  // Step closer from a wide view. At street level keep the map still for fine adjustments.
+  if (zoom < 16.75) focusSpot(Math.min(zoom + 2, 17.25));
 }
 function startMapLibre() {
   const center = selected || start;
   if (navigator.onLine === false || typeof maplibregl === 'undefined') return mapFailed();
   try {
     mapProvider = 'maplibre';
+    $('map').removeAttribute('data-apple');
     satellite = false;
     $('sat').hidden = true;
     $('sat').disabled = true;
@@ -566,32 +588,25 @@ function startMapLibre() {
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     map.jumpTo({ center: [center.lng, Math.max(-85.0511, Math.min(85.0511, center.lat))] });
     map.easeTo({ offset: offset(), center: map.getCenter(), duration: 0 });
+    bindPin(marker.getElement());
     renderPin();
     map.on('style.load', layers);
     map.on('moveend', grid);
+    map.on('idle', labelFromTiles);
     map.on('load', () => {
       ready = true;
-      if (receiving) updateViewOptions();
       $('map').hidden = false;
       map.resize();
       document.querySelector('.zoom').hidden = false;
     });
     map.on('click', (e) => {
-      if (receiving) return;
-      if ($('results').children.length) {
-        clearResults();
-        $('q').blur();
-        return;
-      }
-      const s = four.encode(e.lngLat.lat, e.lngLat.wrap().lng);
-      pick(s, '', false);
-      if (map.getZoom() < 17.8) focusSpot(19);
+      if (e.originalEvent.target.closest('.pin') || ignoreMapTap()) return;
+      dropPin(four.encode(e.lngLat.lat, e.lngLat.wrap().lng));
     });
     map.on('error', () => {
       if (!map.isStyleLoaded() && !map.getStyle()) mapFailed();
     });
     setTimeout(mapFailed, 14000);
-    dark.onchange = () => map.setStyle(mapStyle(), { diff: false });
     phone.onchange = () =>
       requestAnimationFrame(() => {
         map.resize();
@@ -610,14 +625,17 @@ function mapkitTokenForHost() {
   if (host && hosts[host]) return hosts[host];
   if (host) {
     for (const [pattern, token] of Object.entries(hosts)) {
-      if (pattern.startsWith('*.') && host.endsWith(pattern.slice(1)) && host.length > pattern.length - 1)
+      if (
+        pattern.startsWith('*.') &&
+        host.endsWith(pattern.slice(1)) &&
+        host.length > pattern.length - 1
+      )
         return token;
     }
   }
   return MAPKIT_TOKENS.default || '';
 }
 function startAppleMap(token) {
-  const center = selected || start;
   let settled = false;
   function fallback() {
     if (settled) return;
@@ -656,6 +674,8 @@ function startAppleMap(token) {
       });
       $('map').hidden = false;
       mapProvider = 'apple';
+      $('map').dataset.apple = '';
+      const center = selected || start;
       appleMap = new mapkit.Map('map', {
         region: appleRegionFor(center.lat, center.lng, initialZoom(center), offset()),
         isRotationEnabled: false,
@@ -663,9 +683,8 @@ function startAppleMap(token) {
         showsZoomControl: false,
         showsMapTypeControl: false,
         showsScale: mapkit.FeatureVisibility.Hidden,
-        colorScheme: dark.matches
-          ? mapkit.Map.ColorSchemes.Dark
-          : mapkit.Map.ColorSchemes.Light,
+        colorScheme: mapkit.Map.ColorSchemes.Light,
+        showsPointsOfInterest: false,
         mapType: satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard,
       });
       map = {
@@ -673,8 +692,10 @@ function startAppleMap(token) {
         getZoom: () => appleZoom(),
         zoomIn() {
           const c = appleMap.center;
+          const max = satellite ? 18 : 20.5;
+          if (appleZoom() >= max - 0.01) return;
           appleMap.setRegionAnimated(
-            appleRegionFor(c.latitude, c.longitude, Math.min(20.5, appleZoom() + 1)),
+            appleRegionFor(c.latitude, c.longitude, Math.min(max, appleZoom() + 1)),
             !motion.matches,
           );
         },
@@ -692,8 +713,8 @@ function startAppleMap(token) {
         settled = true;
         clearTimeout(loadTimer);
         appleLoaded = true;
+        labelFromApple();
         ready = true;
-        if (receiving) updateViewOptions();
         $('map').hidden = false;
         $('sat').hidden = false;
         $('sat').disabled = false;
@@ -716,8 +737,7 @@ function startAppleMap(token) {
       // which delays every click by ~300-350ms waiting for a possible double-click.
       appleTapAC?.abort();
       appleTapAC = new AbortController();
-      const mapEl = $('map'),
-        pointers = new Set();
+      const mapEl = $('map');
       let down = null,
         lastTap = null,
         zoomGuardTimer = null;
@@ -730,13 +750,13 @@ function startAppleMap(token) {
         'pointerdown',
         (e) => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
-          if (e.target.closest?.('a, button, [role="button"]')) return;
-          pointers.add(e.pointerId);
-          if (pointers.size > 1) {
+          // A second finger may land on the pin, outside the usual map tap target.
+          if (!e.isPrimary) {
             restoreZoom();
             if (down) down.multi = true;
             return;
           }
+          if (e.target.closest?.('a, button, [role="button"]')) return;
           // MapKit JS triggers double-tap zoom on a rapid second mousedown even when
           // clicking a different tile. Temporarily suppress zoom for rapid taps on a
           // different spot while keeping drags and same-spot double-click zoom intact.
@@ -770,7 +790,6 @@ function startAppleMap(token) {
         { signal: appleTapAC.signal, passive: true },
       );
       const endPointer = (e) => {
-        pointers.delete(e.pointerId);
         if (down && e.pointerId === down.id) down = null;
       };
       mapEl.addEventListener(
@@ -786,24 +805,16 @@ function startAppleMap(token) {
         (e) => {
           const cur = down;
           endPointer(e);
-          if (!cur || cur.id !== e.pointerId || cur.moved || cur.multi || receiving) return;
+          if (!cur || cur.id !== e.pointerId || cur.moved || cur.multi) return;
           if (e.target.closest?.('a, button, [role="button"]')) return;
           lastTap = { cx: e.clientX, cy: e.clientY, t: performance.now() };
-          if ($('results').children.length) {
-            clearResults();
-            $('q').blur();
-            return;
-          }
+          if (ignoreMapTap()) return;
           const c = appleMap.convertPointOnPageToCoordinate(new DOMPoint(e.pageX, e.pageY));
           if (!c || !Number.isFinite(c.latitude) || !Number.isFinite(c.longitude)) return;
-          const s = four.encode(c.latitude, c.longitude);
-          if (!s) return;
-          if (!selected || s.plus !== selected.plus || $('card').hidden) pick(s, '', false);
-          if (appleZoom() < 17.8) focusSpot(19);
+          dropPin(four.encode(c.latitude, c.longitude));
         },
         { signal: appleTapAC.signal },
       );
-      dark.onchange = () => colorLayers();
       phone.onchange = () => requestAnimationFrame(() => focusSpot(appleZoom()));
     } catch {
       fallback();
@@ -824,7 +835,10 @@ $('sat').onclick = () => {
   if ($('sat').hidden || $('sat').disabled) return;
   satellite = !satellite;
   $('sat').setAttribute('aria-pressed', satellite);
-  colorLayers();
+  appleMap.mapType = satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard;
+  renderPin();
+  grid();
+  updateFix();
 };
 $('locate').onclick = () => {
   hide();
@@ -839,20 +853,21 @@ $('locate').onclick = () => {
   navigator.geolocation.getCurrentPosition(
     ({ coords: c }) => {
       done();
-      if (pendingVisit !== visit || receiving) return;
-      pick(four.encode(c.latitude, c.longitude), 'Current location', true, c.accuracy);
+      if (pendingVisit !== visit) return;
+      if (receiving) return showDistance(c);
+      pick(four.encode(c.latitude, c.longitude), 'Current location');
     },
     () => {
       done();
-      if (pendingVisit !== visit || receiving) return;
+      if (pendingVisit !== visit) return;
       toast('Couldn’t find you. Allow location access or paste coordinates.');
     },
     { timeout: 13000, maximumAge: 0, enableHighAccuracy: true },
   );
 };
 $('coords').onclick = () => copy(coords(selected), 'Coordinates copied');
-$('olc').onclick = () => copy(selected.plus, 'Plus Code copied');
-$('words').onclick = () => copy(selected.words, 'Four words copied');
+$('words').onclick = () => copyAddress(false);
+$('copyLink').onclick = () => copyAddress(true);
 // Search and explicit pin imports
 const q = $('q'),
   list = $('results');
@@ -903,10 +918,15 @@ function move() {
   $('moveError').hidden = true;
   modal('move');
 }
-$('moveBtn').onclick = () => move();
+$('import').onclick = move;
+$('filePin').onclick = () => {
+  if (!selected) return;
+  const data = portablePin(selected.lat, selected.lng, custom || place, $('note').value.trim());
+  saveText(JSON.stringify(data, null, 2) + '\n', 'pin.geojson', 'application/geo+json');
+};
 $('byHand').onclick = () => {
   hide();
-  toast('Tap your spot, check the pin, then choose Save card.');
+  toast('Tap the map to choose a spot.');
 };
 $('useGPS').onclick = () => $('locate').click();
 $('byName').onclick = () => {
@@ -972,13 +992,15 @@ $('moveForm').onsubmit = (e) => {
     return;
   }
   pick(s, 'Imported spot');
-  toast('Check the pin, then choose Save card.');
+  toast('Check the pin before sharing.');
 };
 const verifiedSlugRe =
   /^(?:v2g?\/)?([a-z]+(?:\.[a-z]+){3})\/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{3})$/i;
 function parseVerifiedLink(t) {
   if (/^v[0-9]+g?\//i.test(t)) return four.checked(t);
-  const m = t.match(/^([a-z]+(?:\.[a-z]+){3})\/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{3})$/i);
+  const m = t.match(
+    /^([a-z]+(?:\.[a-z]+){3})\/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{3})$/i,
+  );
   if (!m) return null;
   const p = four.decode(m[1]);
   return p && p.plus === m[2].toUpperCase() ? p : null;
@@ -1204,9 +1226,11 @@ function find(text) {
         const detail =
           p.formattedAddress && p.formattedAddress !== name
             ? p.formattedAddress
-            : [...new Set([p.locality, p.administrativeArea, p.country].filter((x) => x && x !== name))].join(
-                ', ',
-              );
+            : [
+                ...new Set(
+                  [p.locality, p.administrativeArea, p.country].filter((x) => x && x !== name),
+                ),
+              ].join(', ');
         const label = [name, detail].filter(Boolean).join(', ');
         if (seen.has(label)) continue;
         seen.add(label);
@@ -1276,15 +1300,15 @@ function checkWords(s, raw, first = false, fromHash = false) {
 }
 
 function route(initial = false) {
-  finder(false);
   hide();
-  const raw = decoded(location.hash.slice(1)).trim();
-  const s = location.hash ? fromCode(raw) : start;
-  if (s && verifiedSlugRe.test(raw)) {
-    pick(s, '', false);
-    previewReceiver();
-    return;
+  if (!location.hash) {
+    const saved = history.state?.spot;
+    const spot = saved && verifiedSlugRe.test(saved) && fromCode(saved);
+    return pick(spot || start, '', !initial);
   }
+  const raw = decoded(location.hash.slice(1)).trim();
+  const s = fromCode(raw);
+  if (s && verifiedSlugRe.test(raw)) return pick(s, '', !initial, { shared: true });
   if (s) {
     checkWords(s, raw, initial, true);
     return;
@@ -1299,32 +1323,7 @@ $('move').onclose = () => {
   else fit();
 };
 addEventListener('hashchange', () => route());
-// Sharing and printable cards
-function navURLs(s) {
-  const [lat, lng] = coords(s).split(', '),
-    ll = lat + ',' + lng;
-  return [
-    ['Apple Maps', 'https://maps.apple.com/?ll=' + ll + '&q=' + ll],
-    ['Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + ll],
-    [
-      'OpenStreetMap',
-      `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`,
-    ],
-  ];
-}
-$('goBtn').onclick = () => {
-  $('maps').replaceChildren();
-  for (const [name, url] of navURLs(selected)) {
-    const a = document.createElement('a');
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.href = url;
-    a.className = 'button option';
-    a.innerHTML = icon('pin') + name + icon('out');
-    $('maps').append(a);
-  }
-  modal('directions');
-};
+// Printable cards
 let entrance = null,
   change = 0;
 function resetPhoto() {
@@ -1332,22 +1331,7 @@ function resetPhoto() {
   entrance?.close();
   entrance = null;
   $('picture').value = '';
-  $('photoBtn').querySelector('span').textContent = 'Add an entrance photo';
-}
-function fullLink(s) {
-  return 'https://mapfold.org/' + '#' + s.words + '/' + s.plus;
-}
-function message() {
-  return [
-    custom || place,
-    $('note').value.trim(),
-    selected.words,
-    shareable ? fullLink(selected) : '',
-    navURLs(selected)[1][1],
-    coords(selected),
-  ]
-    .filter((x) => x !== '')
-    .join('\n');
+  $('photoBtn').querySelector('span').textContent = 'Add photo';
 }
 function renderCard() {
   if (!selected || $('card').hidden) return;
@@ -1384,114 +1368,32 @@ function renderCard() {
     ctx.fillStyle = tint;
     ctx.fillText(s, x, y);
   };
-  const title = custom || place,
-    detail = $('note').value.trim();
-  ctx.fillStyle = blue;
-  ctx.save();
-  ctx.translate(60, 58);
-  ctx.scale(2.25, 2.25);
-  ctx.strokeStyle = blue;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (const line of $('brand').querySelectorAll('path'))
-    ctx.stroke(new Path2D(line.getAttribute('d')));
-  ctx.beginPath();
-  ctx.arc(15.3, 10.3, 2.5, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.restore();
-  label('WhatFour', 130, 100, 40, 500);
-  label(version(selected), 354, 99, 24, 400, grey);
-  ctx.textAlign = 'right';
-  label(title, 1376, 101, 40, 500, ink, 985);
-  ctx.textAlign = 'left';
-  const p = selected.words.split('.'),
-    lines = [p[0] + '.' + p[1] + '.', p[2] + '.' + p[3]];
-  const sz = Math.min(...lines.map((l) => font(l, 104, 500, 830)));
-  lines.forEach((l, i) => {
-    let x = 64;
-    const y = (detail ? 338 : 377) + (i - 0.5) * sz * 1.14;
-    for (const bit of l.split(/(\.)/).filter(Boolean)) {
-      label(bit, x, y, sz, 500, bit === '.' ? blue : ink);
-      x += ctx.measureText(bit).width;
+  // Draw just the destination, address and scan code on the saved card.
+  const title = $('titleInput').value.trim(),
+    note = $('note').value.trim();
+  const pair = selected.words.split('.');
+  const lines = [pair[0] + '.' + pair[1] + '.', pair[2] + '.' + pair[3]];
+  const size = Math.min(...lines.map((line) => font(line, 113, 500, 878)));
+  if (title) label(title, 76, 111, 52, 500, ink, 1250);
+  const mid = 334 + (title ? 24 : -15) - (note ? 31 : 0);
+  for (let i = 0; i < 2; i++) {
+    let x = 72;
+    const y = mid + (i - 0.5) * size * 1.12 + size * 0.34;
+    for (const part of lines[i].split(/(\.)/).filter(Boolean)) {
+      label(part, x, y, size, 500, part === '.' ? blue : ink);
+      x += ctx.measureText(part).width;
     }
-  });
-  if (detail) label(detail, 65, 530, 36, 400, grey, 857);
-  const qwidth = 396;
+  }
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage($('code'), 1396 - qwidth, 332 - qwidth / 2, qwidth, qwidth);
-  const qcenter = 1396 - qwidth / 2;
-  ctx.textAlign = 'center';
-  label('Scan for coordinates', qcenter, 595, 27, 400, grey);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#dededb';
-  ctx.fillRect(64, 635, 1312, 2);
-  label('GPS coordinates', 64, 704, 29, 400, grey);
-  label('Plus Code', 957, 704, 29, 400, grey);
-  label(coords(selected), 64, 769, 48, 400, ink, 816, 'JetBrains');
-  label(selected.plus, 957, 769, 48, 400, ink, 417, 'JetBrains');
+  ctx.drawImage($('code'), 1000, mid - 198, 396, 396);
+  if (note) label(note, 76, 576, 40, 400, grey, 1290);
+  ctx.fillStyle = '#e9e9e8';
+  ctx.fillRect(76, 642, 1288, 3);
+  label(coords(selected), 76, 748, 42, 400, ink, 925, 'JetBrains');
+  ctx.textAlign = 'right';
+  label('WhatFour', 1364, 748, 40, 500, grey);
   $('png').src = c.toDataURL('image/png');
 }
-function showTab(id) {
-  for (const b of $('sendtabs').children) {
-    const yes = b.dataset.view === id;
-    $(b.dataset.view).hidden = !yes;
-    b.setAttribute('aria-pressed', yes);
-  }
-  if (id === 'cardtab') {
-    renderCard();
-    document.fonts.ready.then(renderCard);
-  }
-  if (id === 'qrtab') $('largeQR').src = $('code').toDataURL('image/png');
-  if (id === 'linktab') $('draft').textContent = message();
-  $('send').scrollTop = 0;
-}
-for (const b of $('sendtabs').children) b.onclick = () => showTab(b.dataset.view);
-function send(view) {
-  if (!selected || $('card').hidden) return toast('Choose a spot first.');
-  $('native').hidden = !navigator.share;
-  $('titleInput').value = custom || place;
-  showTab(view);
-  modal('send');
-}
-$('shareBtn').onclick = () => send('linktab');
-$('saveBtn').onclick = $('editTitle').onclick = () => send('cardtab');
-$('qr').onclick = () => send('qrtab');
-$('brand').onclick = () => $('aboutBtn').click();
-$('import').onclick = () => move();
-$('native').onclick = async () => {
-  try {
-    await navigator.share({ title: custom || place, text: message() });
-    hide();
-  } catch (e) {
-    if (e.name !== 'AbortError') $('copyAll').focus();
-  }
-};
-$('copyLink').onclick = () => copy(fullLink(selected), 'Link copied');
-$('copyAll').onclick = () => copy(message(), 'Message copied');
-$('copyGeo').onclick = () => copy(geo(selected), 'Coordinates copied');
-$('filePin').onclick = () => {
-  const data = portablePin(selected.lat, selected.lng, custom || place, $('note').value.trim());
-  saveText(JSON.stringify(data, null, 2) + '\n', 'pin.geojson', 'application/geo+json');
-};
-$('email').onclick = () => {
-  location.href =
-    'mailto:?subject=' +
-    encodeURIComponent(custom || place) +
-    '&body=' +
-    encodeURIComponent(message());
-};
-$('meta').onclick = () => {
-  const el = $('technical');
-  el.hidden = !el.hidden;
-  $('meta').setAttribute('aria-expanded', !el.hidden);
-  $('detailsBtn').firstChild.textContent = el.hidden ? 'Details ' : 'Hide ';
-  if (phone.matches) requestAnimationFrame(() => focusSpot(map?.getZoom()));
-};
-$('titleInput').oninput = () => {
-  custom = $('titleInput').value.trim();
-  $('name').textContent = custom || place;
-  renderCard();
-};
 $('note').oninput = renderCard;
 $('photoBtn').onclick = () => {
   if (entrance) {
@@ -1513,20 +1415,98 @@ $('picture').onchange = async () => {
     }
     entrance?.close();
     entrance = bitmap;
-    $('photoBtn').querySelector('span').textContent = 'Remove entrance photo';
+    $('photoBtn').querySelector('span').textContent = 'Remove photo';
     renderCard();
   } catch {
     $('photoBtn').querySelector('span').textContent = 'Try a JPEG, PNG or WebP under 25 MB';
   }
 };
-$('saveQR').onclick = () => download($('largeQR').src, 'pin-' + selected.words + '.png');
-$('download').onclick = () => download($('png').src, 'whatfour-' + selected.words + '.png');
-$('print').onclick = () => window.print();
 addEventListener('beforeprint', () => {
-  if ($('send').open) renderCard();
+  if ($('createCard').open) renderCard();
 });
-$('printCard').onclick = () => send('cardtab');
+// Each action has one entry point. The QR and card both use the current GPS canvas.
+$('more').onclick = () => {
+  $('saveBtn').disabled = $('toWeb').disabled = !selected;
+  $('newSpot').hidden = !receiving;
+  $('places').disabled = !ready;
+  modal('menu');
+};
+$('qr').onclick = () => {
+  $('largeQR').src = $('code').toDataURL('image/png');
+  $('copyQR').hidden = !navigator.clipboard?.write || !window.ClipboardItem;
+  modal('qrView');
+};
+$('saveQR').onclick = () => download($('largeQR').src, 'qr-' + selected.words + '.png');
+$('copyQR').onclick = async () => {
+  try {
+    const blob = new Promise((resolve, reject) =>
+      $('code').toBlob((b) => (b ? resolve(b) : reject()), 'image/png'),
+    );
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    feedback($('copyQR'), 'Copied');
+  } catch {
+    feedback($('copyQR'), 'Can’t copy');
+  }
+};
+function feedback(button, text) {
+  clearTimeout(button.timer);
+  const label = button.querySelector('span');
+  label.textContent = text;
+  button.timer = setTimeout(() => (label.textContent = 'Copy QR'), 1400);
+}
+function editing(open) {
+  $('editFields').hidden = !open;
+  $('editCard').setAttribute('aria-expanded', String(open));
+  $('editCard').innerHTML = open ? icon('check') + 'Done' : icon('pencil') + 'Edit';
+  if (open) {
+    $('titleInput').focus();
+    $('titleInput').select();
+  }
+}
+$('saveBtn').onclick = () => {
+  if (!selected || $('card').hidden) return toast('Choose a spot first.');
+  $('titleInput').value = custom || (place === 'Selected spot' ? '' : place);
+  editing(false);
+  renderCard();
+  modal('createCard');
+  document.fonts.ready.then(renderCard);
+};
+$('editCard').onclick = () => editing($('editFields').hidden);
+$('editFields').onkeydown = (e) => {
+  if (e.key === 'Enter' && e.target.matches('input')) editing(false);
+};
+$('titleInput').oninput = () => {
+  custom = $('titleInput').value.trim();
+  renderCard();
+};
+$('download').onclick = () => download($('png').src, 'whatfour-' + selected.words + '.png');
+
+const placeLayers = new Set();
+function togglePlaces(enabled) {
+  $('places').setAttribute('aria-pressed', String(enabled));
+  if (mapProvider === 'apple') {
+    appleMap.showsPointsOfInterest = enabled;
+    return;
+  }
+  for (const id of placeLayers)
+    map.setLayoutProperty(id, 'visibility', enabled ? 'visible' : 'none');
+}
+$('places').onclick = () => togglePlaces($('places').getAttribute('aria-pressed') !== 'true');
+addEventListener('keydown', (e) => {
+  if (
+    e.key === '/' &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !document.querySelector('dialog[open]') &&
+    !e.target.matches('input, textarea, select')
+  ) {
+    e.preventDefault();
+    q.focus();
+  }
+});
+
 $('aboutBtn').onclick = () => {
+  $('filePin').hidden = !selected;
   const button = $('switchWords');
   if (!selected || $('card').hidden) {
     button.hidden = true;
@@ -1545,7 +1525,7 @@ $('aboutBtn').onclick = () => {
     button.textContent =
       version(alternative) === 'v2' ? 'Show fixed-order scene (v2)' : 'Show global words (v2g)';
     button.onclick = () => {
-      pick(alternative, place, false, null, { switchingAlias: true });
+      pick(alternative, place, false, { keepCard: true });
     };
   }
   modal('about');
@@ -1565,34 +1545,11 @@ $('getWords').onclick = () =>
   saveText(ARCHIVE.files['data/english-global.txt'], 'english-global.txt');
 $('offline').onclick = () =>
   saveText(converter(ARCHIVE.files, OFFLINE_SCRIPTS), 'whatfour-offline.html', 'text/html');
-// Fixed destination for recipients
+// Shared links use the same card; GPS shows distance instead of replacing the pin.
 let receiving = false,
   me = null,
   lastFix = null,
   visit = 0;
-const receiverMode = () => $('entrance').getAttribute('aria-pressed') === 'true';
-function doorOffset() {
-  if (innerHeight <= 520 && innerWidth >= 590) return [Math.round($('dock').offsetWidth / 2), 0];
-  return [0, -Math.round(($('dock').offsetHeight - 58) / 2)];
-}
-function fitDoor() {
-  if (!receiving) return;
-  const w = $('doorWords');
-  w.style.fontSize = '';
-  const width = Math.max(...Array.from(w.children, (c) => c.offsetWidth));
-  if (width > w.clientWidth)
-    w.style.fontSize =
-      Math.floor((parseFloat(getComputedStyle(w).fontSize) * w.clientWidth) / width) + 'px';
-  document.documentElement.style.setProperty('--sheet', $('doorSheet').offsetHeight + 'px');
-}
-new ResizeObserver(fitDoor).observe($('doorSheet'));
-document.fonts.ready.then(fitDoor);
-const pinZoom = () => (receiverMode() ? 19.6 : 16.6);
-function setZoom(close) {
-  $('street').setAttribute('aria-pressed', !close);
-  $('entrance').setAttribute('aria-pressed', close);
-  if (map && receiving) focusSpot(pinZoom());
-}
 function updateFix() {
   if (mapProvider === 'apple' && appleMap) {
     if (appleArrival.length) {
@@ -1631,7 +1588,7 @@ function updateFix() {
             ],
             {
               style: new mapkit.Style({
-                strokeColor: satellite || dark.matches ? '#ddd' : '#494942',
+                strokeColor: satellite ? '#ddd' : '#494942',
                 strokeOpacity: 0.6,
                 lineDash: [4, 7],
                 lineWidth: 1.6,
@@ -1687,7 +1644,7 @@ function arrivalLayers() {
     source: 'arrival',
     filter: ['==', '$type', 'LineString'],
     paint: {
-      'line-color': dark.matches ? '#ddd' : '#494942',
+      'line-color': '#494942',
       'line-opacity': 0.6,
       'line-dasharray': [1.3, 2.5],
       'line-width': 1.6,
@@ -1695,12 +1652,8 @@ function arrivalLayers() {
   });
   updateFix();
 }
-function finder(recenter = true) {
-  if (!receiving) return;
-  receiving = false;
-  visit++;
-  document.body.classList.remove('receiving');
-  $('receiver').hidden = true;
+function clearArrival() {
+  $('locate').removeAttribute('data-located');
   if (mapProvider === 'apple' && appleMap && appleMe) {
     appleMap.removeAnnotation(appleMe);
     appleMe = null;
@@ -1708,49 +1661,9 @@ function finder(recenter = true) {
   me?.remove?.();
   me = lastFix = null;
   updateFix();
-  fit();
-  grid();
-  if (recenter && map) focusSpot(18.8);
 }
-function updateViewOptions() {
-  $('viewOptions').hidden =
-    !ready || Math.abs(selected.lat) > 85.0511 || navigator.onLine === false;
-}
-function previewReceiver() {
-  if (!selected || $('card').hidden) return toast('Choose a spot first.');
-  const s = selected;
-  clearResults();
-  hide();
-  receiving = true;
-  visit++;
-  document.body.classList.add('receiving');
-  $('receiver').hidden = false;
-  $('doorTitle').textContent = custom || place || 'Shared spot';
-  $('doorNote').textContent = $('note').value.trim();
-  $('doorNote').hidden = !$('doorNote').textContent;
-  $('doorWords').innerHTML = $('words').innerHTML;
-  $('doorWords').ariaLabel = 'Copy ' + s.words;
-  $('doorGPS').querySelector('span').textContent = coords(s);
-  $('doorPlus').querySelector('span').textContent = s.plus;
-  $('doorQR').src = $('code').toDataURL('image/png');
-  $('proximity').hidden = true;
-  $('distance').disabled = false;
-  $('distance').removeAttribute('data-located');
-  updateViewOptions();
-  fitDoor();
-  grid();
-  setZoom(false);
-}
-$('street').onclick = () => setZoom(false);
-$('entrance').onclick = () => setZoom(true);
-$('newSpot').onclick = () => finder();
-$('receiveBtn').onclick = previewReceiver;
-$('doorCopy').onclick = $('doorGPS').onclick = () => copy(coords(selected), 'Coordinates copied');
-$('doorWords').onclick = () => copy(selected.words, 'Four words copied');
-$('doorPlus').onclick = () => copy(selected.plus, 'Plus Code copied');
-$('showQR').onclick = () => modal('routeQR');
-$('downloadGPS').onclick = () => download($('doorQR').src, 'pin-' + selected.words + '.png');
-$('doorGo').onclick = () => {
+$('newSpot').onclick = () => pick(selected, place, false, { keepCard: true });
+$('goBtn').onclick = () => {
   const ll = coords(selected).replace(' ', '');
   const routes = [
     ['Apple Maps', 'https://maps.apple.com/?daddr=' + ll],
@@ -1779,64 +1692,30 @@ $('doorGo').onclick = () => {
   }
   modal('doorRoutes');
 };
-$('distance').onclick = () => {
-  const id = visit,
-    btn = $('distance');
-  if (!navigator.geolocation || !map)
-    return toast('Location unavailable. You can still open Directions.');
-  btn.disabled = true;
-  navigator.geolocation.getCurrentPosition(
-    ({ coords: c }) => {
-      if (id !== visit || !receiving) return;
-      btn.disabled = false;
-      if (Math.abs(c.latitude) > 85.0511) return toast('Your position is outside map coverage.');
-      const point = [c.longitude, c.latitude],
-        target = [selected.lng, selected.lat];
-      const m = metersBetween(point, target);
-      const text = (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m') + ' away';
-      $('proximity').textContent = text;
-      $('proximity').hidden = false;
-      $('proximity').title = 'GPS accuracy ±' + Math.ceil(c.accuracy) + ' m';
-      toast(text + ' · GPS ±' + Math.ceil(c.accuracy) + ' m');
-      btn.dataset.located = '';
-      if (mapProvider === 'apple' && appleMap) {
-        if (appleMe) appleMap.removeAnnotation(appleMe);
-        const dot = document.createElement('div');
-        dot.className = 'self';
-        appleMe = new mapkit.Annotation(new mapkit.Coordinate(c.latitude, c.longitude), () => dot, {
-          anchorOffset: new DOMPoint(0, -8),
-        });
-        appleMap.addAnnotation(appleMe);
-      } else {
-        me?.remove?.();
-        const dot = document.createElement('div');
-        dot.className = 'self';
-        me = new maplibregl.Marker({ element: dot }).setLngLat(point).addTo(map);
-      }
-      lastFix = { point, m, accuracy: c.accuracy };
-      updateFix();
-      if (m < 35) setZoom(true);
-      else setZoom(false);
-    },
-    () => {
-      if (id === visit) {
-        btn.disabled = false;
-        toast('Location unavailable. You can still open Directions.');
-      }
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-  );
-};
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && receiving && !document.querySelector('dialog[open]')) finder();
-});
-addEventListener('resize', () => {
-  if (receiving && map) {
-    fitDoor();
-    map.resize();
-    focusSpot(pinZoom());
+function showDistance(c) {
+  if (!ready || !map) return toast('Map unavailable. You can still open Directions.');
+  if (Math.abs(c.latitude) > 85.0511) return toast('Your position is outside map coverage.');
+  const point = [c.longitude, c.latitude],
+    target = [selected.lng, selected.lat];
+  const m = metersBetween(point, target);
+  const text = (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m') + ' away';
+  toast(text);
+  $('locate').dataset.located = '';
+  if (mapProvider === 'apple' && appleMap) {
+    if (appleMe) appleMap.removeAnnotation(appleMe);
+    const dot = document.createElement('div');
+    dot.className = 'self';
+    appleMe = new mapkit.Annotation(new mapkit.Coordinate(c.latitude, c.longitude), () => dot, {
+      anchorOffset: new DOMPoint(0, -8),
+    });
+    appleMap.addAnnotation(appleMe);
+  } else {
+    me?.remove?.();
+    const dot = document.createElement('div');
+    dot.className = 'self';
+    me = new maplibregl.Marker({ element: dot }).setLngLat(point).addTo(map);
   }
-});
-
-route(true);
-startMap();
+  lastFix = { point, m, accuracy: c.accuracy };
+  updateFix();
+  focusSpot(Math.max(map.getZoom(), m < 35 ? 19.6 : 16.6));
+}

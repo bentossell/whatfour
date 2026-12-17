@@ -7,17 +7,16 @@ function parseOrigin(value, name) {
 const origin = parseOrigin(process.env.WHATFOUR_ORIGIN || 'https://whatfour.org', 'WHATFOUR_ORIGIN');
 const selfHosted = origin !== 'https://whatfour.org';
 const permalinkOrigin = parseOrigin(
-  process.env.WHATFOUR_PERMALINK_ORIGIN || (selfHosted ? origin : 'https://mapfold.org'),
+  process.env.WHATFOUR_PERMALINK_ORIGIN || origin,
   'WHATFOUR_PERMALINK_ORIGIN',
 );
 const host = (text) => {
-  let out =
-    permalinkOrigin === 'https://mapfold.org'
-      ? text
-      : text.replaceAll('https://mapfold.org', permalinkOrigin);
+  // Canonical navigation and shared map links can have different origins on a mirror.
+  const out = text.replace(/https:\/\/whatfour\.org(\/#)?/g, (_, hash) =>
+    hash ? permalinkOrigin + hash : origin,
+  );
   if (!selfHosted) return out;
   return out
-    .replaceAll('https://whatfour.org', origin)
     .replaceAll('href="/pin"', 'href="/pin.html"')
     .replaceAll(`href="${origin}/pin"`, `href="${origin}/pin.html"`)
     .replaceAll(`href="${origin}/embed"`, `href="${origin}/embed.html"`);

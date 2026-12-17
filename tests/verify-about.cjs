@@ -24,7 +24,13 @@ const live = process.argv.includes('--live'),
       await p.goto(url, { waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => ready);
       await p.evaluate(() => document.fonts.ready);
-      await p.click('#brand');
+      assert.equal(
+        await p.locator('#card').evaluate((el) => getComputedStyle(el).colorScheme),
+        'light',
+      );
+      assert(await p.locator('#words').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await p.click('#more');
+      await p.click('#aboutBtn');
       await p.waitForSelector('#about[open]');
       const fits = async (sel) =>
         assert(
@@ -63,7 +69,8 @@ const live = process.argv.includes('--live'),
         assert.deepEqual(archive.sha256, await p.evaluate(() => ARCHIVE.sha256));
       }
       await p.keyboard.press('Escape');
-      await p.click('#brand');
+      await p.click('#more');
+      await p.click('#aboutBtn');
       const dl = p.waitForEvent('download');
       await p.click('#offline');
       assert(

@@ -20,8 +20,38 @@ const live = process.argv.includes('--live'),
     await p.goto(url, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => ready);
     assert.equal(await p.evaluate(() => selected.words), 'salty.blackbird.flings.chocolates');
+    assert.equal(await p.evaluate(() => location.hash), '');
+    await p.reload();
+    await p.waitForFunction(() => ready && !receiving);
+    // iOS Safari blurs the input on mousedown before dispatching the click.
+    await p.fill('#q', '51.5054875, -0.0753906');
+    await p.waitForSelector('#results button');
+    const expanded = await p.locator('#results').boundingBox();
+    await p.locator('#q').blur();
+    assert.equal((await p.locator('#results').boundingBox()).width, expanded.width);
+    await p.tap('#results button');
+    await p.waitForFunction(() => !$('results').children.length && map.getZoom() > 18);
+    await p.goto('about:blank');
+    await p.goto(url);
+    await p.waitForFunction(() => ready);
+    const startZoom = await p.evaluate(() => map.getZoom());
+    await p.touchscreen.tap(115, 241);
+    await p.waitForFunction(() => map.getZoom() > 16.75);
+    await p.waitForTimeout(650);
+    const closer = await p.evaluate(() => map.getZoom());
+    assert(closer > startZoom && closer <= startZoom + 2.01);
+    await p.touchscreen.tap(120, 201);
+    await p.waitForTimeout(500);
+    assert(Math.abs((await p.evaluate(() => map.getZoom())) - closer) < 0.01);
+    await p.goto('about:blank');
+    await p.goto(url);
+    await p.waitForFunction(() => ready);
+    await p.tap('#map .pin');
+    await p.waitForFunction(() => map.getZoom() > 18);
+    assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
     for (const v of ['v2g', 'v2']) {
-      await p.click('#brand');
+      await p.click('#more');
+      await p.click('#aboutBtn');
       if (!(await p.isVisible('#switchWords'))) await p.locator('#about summary').first().click();
       await p.click('#switchWords');
       assert.equal(await p.evaluate(() => version(selected)), v);
@@ -48,16 +78,31 @@ const live = process.argv.includes('--live'),
     await p.goto(url + '#salty.blackbird.flings.chocolates/9C3XGW4F+5RX');
     if (!(await p.evaluate(() => receiving))) await p.reload();
     await p.waitForFunction(() => ready && receiving);
-    await p.tap('#entrance');
-    await p.waitForTimeout(600);
+    await p.waitForTimeout(550);
+    await p.tap('#map .pin');
+    await p.waitForTimeout(900);
+    const closeZoom = await p.evaluate(() => map.getZoom());
+    await p.tap('#map .pin');
+    await p.waitForTimeout(700);
+    assert((await p.evaluate(() => map.getZoom())) >= closeZoom - 0.01);
     await p.touchscreen.tap(132, 190);
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
     assert.equal(await p.evaluate(() => selected.version), 'v2');
-    await p.click('#doorGo');
+    await p.click('#goBtn');
     assert.match(
       await p.locator('#routeList a').first().getAttribute('href'),
       /51.5054875,-0.0753906/,
     );
+    await p.keyboard.press('Escape');
+    await p.tap('#shuffle');
+    await p.waitForFunction(() => !receiving && landmarkByCode.has(selected.plus));
+    assert.equal(await p.evaluate(() => location.hash), '');
+    const landmark = await p.evaluate(() => landmarkByCode.get(selected.plus));
+    assert.equal(await p.getAttribute('#placeLine', 'title'), landmark.label);
+    assert.equal(await p.textContent('#plusCopy .value'), landmark.spot.plus);
+    await p.goBack();
+    await p.waitForFunction(() => receiving && selected.plus === '9C3XGW4F+5RX');
+    assert.equal(await p.innerText('#placeName'), 'Tower Bridge');
     assert.deepEqual(errors, []);
     console.log(
       'All alias switches, spoken confirmation, wrong order, verified input and fixed mobile destination passed',

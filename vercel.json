@@ -20,6 +20,17 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.whatfour.org"
+        }
+      ],
+      "destination": "https://whatfour.org/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -31,6 +42,17 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.mapfold.org"
+        }
+      ],
+      "destination": "https://whatfour.org/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -38,7 +60,29 @@
           "value": "www.mapfold.org"
         }
       ],
-      "destination": "https://mapfold.org/:path*",
+      "destination": "https://whatfour.org/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "mapfold.org"
+        }
+      ],
+      "destination": "https://whatfour.org/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "mapfold.org"
+        }
+      ],
+      "destination": "https://whatfour.org/:path*",
       "permanent": true
     }
   ],
