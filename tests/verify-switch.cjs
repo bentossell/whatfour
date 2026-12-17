@@ -20,20 +20,16 @@ const live = process.argv.includes('--live'),
     await p.goto(url, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => ready);
     assert.equal(await p.evaluate(() => selected.words), 'salty.blackbird.flings.chocolates');
-    for (const [id, v] of [
-      ['switchWords', 'v1'],
-      ['switchOlder', 'v0'],
-      ['switchWords', 'v2'],
-    ]) {
+    for (const v of ['v2g', 'v2']) {
       await p.click('#brand');
-      if (!(await p.isVisible('#' + id))) await p.locator('#about summary').first().click();
-      await p.click('#' + id);
+      if (!(await p.isVisible('#switchWords'))) await p.locator('#about summary').first().click();
+      await p.click('#switchWords');
       assert.equal(await p.evaluate(() => version(selected)), v);
       assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
     }
     for (const [q, expect] of [
       ['salty blackbird flings chocolates', 'Check the location'],
-      ['bubbly.beavers.push.buttercups', 'Check the word order'],
+      ['playpen.paperboy.valet.hedgehog', 'Check the word order'],
     ]) {
       await p.fill('#q', q);
       await p.press('#q', 'Enter');
@@ -44,12 +40,12 @@ const live = process.argv.includes('--live'),
     }
     await p.fill('#q', 'blackbird.salty.flings.chocolates');
     await p.press('#q', 'Enter');
-    assert.equal(await p.evaluate(() => selected.version), 'v1');
+    assert.equal(await p.evaluate(() => selected.version), 'v2g');
     assert.match(await p.innerText('#search'), /No match/);
-    await p.fill('#q', 'https://whatfour.org/#v2/salty.blackbird.flings.chocolates/9C3XGW4F+5RX');
+    await p.fill('#q', 'https://mapfold.org/#salty.blackbird.flings.chocolates/9C3XGW4F+5RX');
     await p.press('#q', 'Enter');
     assert.equal(await p.evaluate(() => selected.version), 'v2');
-    await p.goto(url + '#v2/salty.blackbird.flings.chocolates/9C3XGW4F+5RX');
+    await p.goto(url + '#salty.blackbird.flings.chocolates/9C3XGW4F+5RX');
     if (!(await p.evaluate(() => receiving))) await p.reload();
     await p.waitForFunction(() => ready && receiving);
     await p.tap('#entrance');

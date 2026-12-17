@@ -133,7 +133,15 @@
         q = document.getElementById('q');
       function readLink(t) {
         try {
-          return f.checked(decodeURIComponent(t.replace(/^(?:https?:\/\/[^\s#]*#|#)/i, '')));
+          const frag = decodeURIComponent(t.replace(/^(?:https?:\/\/[^\s#]*#|#)/i, ''));
+          const m = frag.match(
+            /^([a-z]+(?:\.[a-z]+){3})\/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{3})$/i,
+          );
+          if (m) {
+            const p = f.decode(m[1]);
+            return p && p.plus === m[2].toUpperCase() ? p : null;
+          }
+          return f.checked(frag);
         } catch {
           return null;
         }

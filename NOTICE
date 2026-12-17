@@ -16,8 +16,7 @@ Pesaresi, M. et al. (2024), Advances on the Global Human Settlement Layer
 by joint assessment of Earth Observation and population survey data.
 International Journal of Digital Earth 17(1).
 https://doi.org/10.1080/17538947.2024.2390454
-Changes: aggregated, prioritised and delta-encoded tile keys (v1);
-selected and snapped pixels to the grid and encoded runs (v2).
+Changes: selected and snapped pixels to the grid and encoded runs (v2).
 https://creativecommons.org/licenses/by/4.0/ — no endorsement implied.
 
 English word selection used the public-domain ENABLE word list (M. Cooper,

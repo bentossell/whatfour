@@ -28,7 +28,7 @@ try {
   assert.throws(restore, /Missing or corrupt/);
   assert(!fs.existsSync(out));
   archive.files['index.cjs'] = original;
-  const frozen = 'src/core.js';
+  const frozen = 'src/global-v2.js';
   const digest = archive.sha256[frozen];
   archive.files[frozen] += ' ';
   archive.sha256[frozen] = require('node:crypto')

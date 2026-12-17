@@ -4,7 +4,7 @@ WhatFour is a public specification with an open-source implementation, not a rat
 
 ## Frozen means frozen
 
-An address is the version, ordered words and cell. No valid address, original dictionary order, grammar, tile allocation or grid boundary may silently change. Do not reassign or recycle a version, including after retirement. Continue reading the released v0, v1 and v2 meanings. A change to those meanings needs a different identifier. The website, preferred display, or service operator may change without changing the pin. Forks are welcome under the licences; use a distinct namespace for incompatible mappings. No central API, mutable online registry, key or royalty can be required for resolution.
+An address is the version, ordered words and cell. No valid address, original dictionary order, grammar, tile allocation or grid boundary may silently change. Do not reassign or recycle a version, including after retirement. Continue reading the released v2 and v2g meanings. A change to those meanings needs a different identifier. The website, preferred display, or service operator may change without changing the pin. Forks are welcome under the licences; use a distinct namespace for incompatible mappings. No central API, mutable online registry, key or royalty can be required for resolution.
 
 ## How anyone can propose a change
 
@@ -35,4 +35,4 @@ See [preservation instructions](docs/preservation.md) for release, verification 
 
 ## Decision log
 
-1. Initial implementation: retain v0, v1 and v2. Prefer v2, then v1, then v0. This records the existing mappings, not a standards vote.
+1. Initial implementation: paired v2 scenes and v2g global addresses. Prefer v2 where covered, otherwise v2g. This records the existing mappings, not a standards vote.

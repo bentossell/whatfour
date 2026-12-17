@@ -15,7 +15,52 @@ for (const [file, hash] of Object.entries(locked)) {
 const fs = require('fs'),
   read = (p) => fs.readFileSync(p, 'utf8'),
   nm = 'node_modules/',
-  codec = read('src/core.js') + '\n' + read('src/scenes.js');
+  codec = read('src/global-v2.js');
+function normalizeHost(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '');
+}
+function tokenOrigin(jwt) {
+  const parts = String(jwt || '').split('.');
+  if (parts.length !== 3) return '';
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return typeof payload.origin === 'string' ? normalizeHost(payload.origin) : '';
+  } catch {
+    return '';
+  }
+}
+function parseMapkitTokens(env) {
+  const hosts = Object.create(null);
+  let fallback = '';
+  const add = (raw, explicitHost = '') => {
+    const token = String(raw || '').trim();
+    if (!token) return;
+    const hostKey = normalizeHost(explicitHost) || tokenOrigin(token);
+    if (!hostKey || hostKey === '*' || hostKey === 'default') fallback = token;
+    else hosts[hostKey] = token;
+  };
+  for (const part of String(env.MAPKIT_TOKEN || '')
+    .split(/[\s,]+/)
+    .filter(Boolean))
+    add(part);
+  if (env.MAPKIT_TOKEN_MAPFOLD) add(env.MAPKIT_TOKEN_MAPFOLD, tokenOrigin(env.MAPKIT_TOKEN_MAPFOLD) || 'mapfold.org');
+  if (env.MAPKIT_TOKENS) {
+    const raw = String(env.MAPKIT_TOKENS).trim();
+    if (raw.startsWith('{')) {
+      for (const [k, v] of Object.entries(JSON.parse(raw))) add(v, k);
+    } else {
+      for (const part of raw.split(/[\s,]+/).filter(Boolean)) add(part);
+    }
+  }
+  return { hosts, default: fallback };
+}
+const mapkitTokens = parseMapkitTokens(process.env),
+  hasMapkit = Boolean(mapkitTokens.default || Object.keys(mapkitTokens.hosts).length);
 function fill(s, o) {
   for (const [a, b] of Object.entries(o)) {
     if (!s.includes(a)) throw Error(a);
@@ -33,7 +78,7 @@ const packageDigest = Object.fromEntries(
   ]),
 );
 const documentBundle = {
-  status: 'WhatFour English v0/v1/v2. See RIGHTS.md for software, specification and data licences.',
+  status: 'WhatFour English v2/v2g. See RIGHTS.md for software, specification and data licences.',
   sha256: packageDigest,
   files: packageData,
 };
@@ -49,6 +94,7 @@ const credits = [
 const app =
   `const ARCHIVE=${inlineJSON(documentBundle)};\nconst WEB_NOTICES=${inlineJSON(credits)};\n` +
   `const OFFLINE_SCRIPTS=${inlineJSON(scriptHashes(portable))};\n` +
+  `const MAPKIT_TOKENS=${inlineJSON(mapkitTokens)};\n` +
   [
     read('scripts/offline.js'),
     read('pins/pin.js'),
@@ -77,17 +123,19 @@ const html = fill(host(read('site/page.html')).replaceAll('<!--LOGO-->', logo), 
     .readFileSync(nm + '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2')
     .toString('base64'),
 });
-// Allow only scripts emitted by this build. MapLibre uses blob workers.
+// Allow only scripts emitted by this build (plus Apple MapKit JS when MAPKIT_TOKEN is set).
+// MapLibre uses blob workers.
+const appleDomains = hasMapkit ? ' https://*.apple-mapkit.com https://*.ls.apple.com' : '';
 const policy = [
   "default-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  `script-src ${scriptHashes(html)}`,
+  `script-src ${scriptHashes(html)}${hasMapkit ? ' https://cdn.apple-mapkit.com' : ''}`,
   'worker-src blob:',
   "style-src 'unsafe-inline'",
-  'font-src data:',
-  'img-src data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com',
-  'connect-src https://tiles.openfreemap.org https://server.arcgisonline.com https://photon.komoot.io blob: data:',
+  `font-src data:${hasMapkit ? ' https://*.apple-mapkit.com' : ''}`,
+  `img-src data: blob:${appleDomains} https://tiles.openfreemap.org`,
+  `connect-src${appleDomains} https://tiles.openfreemap.org https://photon.komoot.io blob: data:`,
 ].join('; ');
 fs.writeFileSync(
   'dist/index.html',
@@ -96,5 +144,7 @@ fs.writeFileSync(
 require('./site/embed/production.cjs');
 const config = JSON.parse(read('vercel.json'));
 if (selfHosted)
-  config.redirects = config.redirects.filter((r) => r.destination !== 'https://whatfour.org/:path*');
+  config.redirects = config.redirects.filter(
+    (r) => r.destination !== 'https://whatfour.org/:path*' && r.destination !== 'https://mapfold.org/:path*',
+  );
 fs.writeFileSync('dist/vercel.json', JSON.stringify(config, null, 2) + '\n');

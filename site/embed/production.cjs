@@ -104,7 +104,7 @@ function page(gps) {
   const result = branded.replace('SCRIPT_HASHES', scriptHashes(branded)) + `\n<!--\n${credits}\n-->`;
   if (
     gps &&
-    /MapfoldV2|MapfoldGlobal|fromPlus|salty\.blackbird|codec\.|whatfour\.org\/#|english-global/.test(
+    /MapfoldV2|MapfoldGlobal|fromPlus|salty\.blackbird|codec\.|(?:whatfour|mapfold)\.org\/#|english-global/.test(
       result,
     )
   )

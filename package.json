@@ -1,7 +1,7 @@
 {
   "name": "whatfour",
   "version": "1.0.0",
-  "description": "Four-word addresses and portable location cards. Offline English codecs for WhatFour v0, v1 and v2.",
+  "description": "Four-word addresses and portable location cards. Offline English codecs for WhatFour v2 and v2g.",
   "main": "index.cjs",
   "scripts": {
     "test": "node tests/conformance.cjs",

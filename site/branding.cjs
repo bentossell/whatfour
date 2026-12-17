@@ -1,16 +1,27 @@
-const origin = process.env.WHATFOUR_ORIGIN || 'https://whatfour.org';
-const url = new URL(origin);
-if (url.origin !== origin || !/^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(origin))
-  throw Error('WHATFOUR_ORIGIN must be a plain HTTP(S) origin with no trailing slash');
+function parseOrigin(value, name) {
+  const url = new URL(value);
+  if (url.origin !== value || !/^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(value))
+    throw Error(`${name} must be a plain HTTP(S) origin with no trailing slash`);
+  return value;
+}
+const origin = parseOrigin(process.env.WHATFOUR_ORIGIN || 'https://whatfour.org', 'WHATFOUR_ORIGIN');
 const selfHosted = origin !== 'https://whatfour.org';
-const host = (text) =>
-  !selfHosted
-    ? text
-    : text
-        .replaceAll('https://whatfour.org', origin)
-        .replaceAll('href="/pin"', 'href="/pin.html"')
-        .replaceAll(`href="${origin}/pin"`, `href="${origin}/pin.html"`)
-        .replaceAll(`href="${origin}/embed"`, `href="${origin}/embed.html"`);
+const permalinkOrigin = parseOrigin(
+  process.env.WHATFOUR_PERMALINK_ORIGIN || (selfHosted ? origin : 'https://mapfold.org'),
+  'WHATFOUR_PERMALINK_ORIGIN',
+);
+const host = (text) => {
+  let out =
+    permalinkOrigin === 'https://mapfold.org'
+      ? text
+      : text.replaceAll('https://mapfold.org', permalinkOrigin);
+  if (!selfHosted) return out;
+  return out
+    .replaceAll('https://whatfour.org', origin)
+    .replaceAll('href="/pin"', 'href="/pin.html"')
+    .replaceAll(`href="${origin}/pin"`, `href="${origin}/pin.html"`)
+    .replaceAll(`href="${origin}/embed"`, `href="${origin}/embed.html"`);
+};
 const logo = require('fs')
   .readFileSync(__dirname + '/brand.svg', 'utf8')
   .trim();
@@ -31,4 +42,4 @@ function scriptHashes(html) {
   if (!scripts.length) throw Error('No inline scripts found');
   return scripts.join(' ');
 }
-module.exports = { logo, head, host, selfHosted, scriptHashes };
+module.exports = { logo, head, host, selfHosted, origin, permalinkOrigin, scriptHashes };

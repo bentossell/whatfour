@@ -12,5 +12,12 @@ function readPin(t) {
     return null;
   }
   const fragment = t.replace(/^(?:https?:\/\/[^\s#]*#|#)/i, '');
+  const shortMatch = fragment.match(
+    /^([a-z]+(?:\.[a-z]+){3})\/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{3})$/i,
+  );
+  if (shortMatch) {
+    const p = codec.decode(shortMatch[1]);
+    return p && p.plus === shortMatch[2].toUpperCase() ? p : null;
+  }
   return codec.checked(fragment) || codec.fromPlus(t);
 }

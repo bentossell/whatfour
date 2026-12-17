@@ -29,6 +29,17 @@
       ],
       "destination": "https://whatfour.org/:path*",
       "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.mapfold.org"
+        }
+      ],
+      "destination": "https://mapfold.org/:path*",
+      "permanent": true
     }
   ],
   "headers": [

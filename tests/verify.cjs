@@ -7,10 +7,11 @@ const { chromium } = require('playwright-core'),
 const prod = process.argv.includes('--live'),
   root = prod ? 'https://whatfour.org/' : 'file://' + projectRoot + '/dist/',
   old = process.env.WHATFOUR_LEGACY_ORIGIN || 'https://example.invalid/',
-  sample = 'v2/salty.blackbird.flings.chocolates/9C3XGW4F+5RX',
-  oldTower = 'v1/bubbly.beavers.push.buttercups/9C3XGW4F+5RX',
-  v0 = 'v0/silver.river.paper.boat/9C3XGW4F+5RX',
-  v1 = 'v1/donkeys.pour.jet.prints/9C3XGV6G+HXX',
+  sample = 'salty.blackbird.flings.chocolates/9C3XGW4F+5RX',
+  legacySample = 'v2/' + sample,
+  globalTower = 'playpen.paperboy.valet.hedgehog/9C3XGW4F+5RX',
+  legacyGlobalTower = 'v2g/' + globalTower,
+  globalOther = 'graphics.ride.blockade.breaking/9C3XGV6G+HXX',
   url = (n) => root + (prod ? n : n + '.html');
 const screenshotDir = projectRoot + '/checks/';
 fs.mkdirSync(screenshotDir, { recursive: true });
@@ -46,13 +47,13 @@ function scan(b) {
       await p.waitForSelector('#webExample img');
       await c.setOffline(true);
       await snap(name);
-      assert.equal(await p.evaluate(() => typeof Fourfold), gps ? 'undefined' : 'function');
+      assert.equal(await p.evaluate(() => typeof MapfoldGlobal), gps ? 'undefined' : 'function');
       assert.equal(await p.evaluate(() => typeof codec), gps ? 'undefined' : 'object');
       await p.click('#webCopy');
       const code = await p.evaluate(() => navigator.clipboard.readText());
       assert.equal(code, await p.inputValue('#webSource'));
       assert(!/[\r\n]|<script|<iframe/.test(code));
-      assert.equal(code.includes('whatfour.org/#' + sample), !gps);
+      assert.equal(code.includes('mapfold.org/#' + sample), !gps);
       const q = await c.newPage();
       await q.setContent(code);
       assert.equal(await q.locator('details a').count(), 4);
@@ -65,13 +66,14 @@ function scan(b) {
         assert.equal(await p.isVisible('#outputArea'), valid, t);
       };
       await input('salty.blackbird.flings', false);
-      await input(old + '#' + v0, !gps);
-      await input('#' + oldTower, !gps);
-      if (!gps) assert((await p.inputValue('#webSource')).includes('#' + oldTower));
+      await input(old + '#' + legacyGlobalTower, !gps);
+      if (!gps) assert((await p.inputValue('#webSource')).includes('#' + globalTower));
       await input('#' + sample, !gps);
-      await input('#' + sample.replace('v2', 'v1'), false);
+      await input('#' + legacySample, !gps);
+      await input('#' + legacySample.replace('v2', 'v2g'), false);
       await input('#' + sample.replace('5RX', '5R2'), false);
-      await input('https://whatfour.org/#' + v1, !gps);
+      await input('https://whatfour.org/#' + globalOther, !gps);
+      await input('https://mapfold.org/#' + globalOther, !gps);
       await input('9C3XGW4F+5RX', !gps);
       await input('95,4', false);
       await input('geo:-33.8567891,151.2153472', true);
@@ -101,27 +103,34 @@ function scan(b) {
     }
     await p.goto(url('offline'));
     await c.setOffline(true);
-    for (const s of [sample, v0, v1, oldTower]) {
-      await p.fill('#q', s.split('/')[1]);
+    for (const s of [sample, globalTower, globalOther]) {
+      await p.fill('#q', s.split('/')[0]);
       await p.press('#q', 'Enter');
-      assert((await p.innerText('#out')).includes(s.split('/')[2]));
+      assert((await p.innerText('#out')).includes(s.split('/')[1]));
     }
-    for (const t of ['https://whatfour.org/#' + sample, '9C3XGW4F+5RX', '51.505476, -0.075405']) {
+    for (const t of [
+      'https://mapfold.org/#' + sample,
+      'https://mapfold.org/#' + legacySample,
+      'https://whatfour.org/#' + sample,
+      '9C3XGW4F+5RX',
+      '51.505476, -0.075405',
+    ]) {
       await p.fill('#q', t);
       await p.press('#q', 'Enter');
-      assert((await p.innerText('#out')).includes(sample.split('/')[1]));
+      assert((await p.innerText('#out')).includes(sample.split('/')[0]));
     }
     for (const t of [
       sample.replace('5RX', '5R2'),
-      sample.replace('v2', 'v1'),
+      legacySample.replace('v2', 'v2g'),
       'blackbird.salty.flings.chocolates',
+      'paperboy.playpen.valet.hedgehog',
     ]) {
       await p.fill('#q', t);
       await p.press('#q', 'Enter');
       assert((await p.innerText('#out')).includes('No match'));
     }
     await c.setOffline(false);
-    console.log('Offline v0, v1 and v2 passed');
+    console.log('Offline v2 and v2g passed');
     await p.setViewportSize({ width: 1280, height: 840 });
     await p.goto(file);
     await p.waitForFunction(() => ready);
@@ -129,10 +138,10 @@ function scan(b) {
     await snap('finder');
     await p.click('#toWeb');
     await p.waitForSelector('#webExample img');
-    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
+    assert((await p.inputValue('#webSource')).includes('https://mapfold.org/#' + sample));
     await p.click('#webClose');
     await p.click('#shareBtn');
-    if (prod) assert((await p.innerText('#draft')).includes('https://whatfour.org/#' + sample));
+    if (prod) assert((await p.innerText('#draft')).includes('https://mapfold.org/#' + sample));
     await p.click('[data-view=cardtab]');
     await p.waitForSelector('#png');
     const data = await p.getAttribute('#png', 'src');
@@ -140,15 +149,12 @@ function scan(b) {
     fs.writeFileSync(screenshotDir + 'printed.png', png);
     assert.equal(scan(png), 'geo:51.5054875,-0.0753906');
     await p.keyboard.press('Escape');
-    for (const name of ['data/scenes-v1.json', 'data/english-v0.txt'])
+    for (const name of ['data/grammar-v2.json', 'data/english-global.txt'])
       assert.equal(await p.evaluate((n) => ARCHIVE.files[n], name), fs.readFileSync(name, 'utf8'));
-    assert.equal(
-      await p.locator('#codec').textContent(),
-      fs.readFileSync('src/core.js', 'utf8') + '\n' + fs.readFileSync('src/scenes.js', 'utf8'),
-    );
+    assert.equal(await p.locator('#codec').textContent(), fs.readFileSync('src/global-v2.js', 'utf8'));
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto('about:blank');
-    await p.goto(file + '#' + v1);
+    await p.goto(file + '#' + globalOther);
     await p.waitForFunction(() => ready && receiving && map.areTilesLoaded(), null, {
       timeout: 19500,
     });
@@ -161,16 +167,18 @@ function scan(b) {
     await p.click('#doorGo');
     assert.equal(await p.locator('#routeList a').count(), 3);
     await p.keyboard.press('Escape');
+    await p.goto(file + '#' + legacySample);
+    await p.waitForFunction(() => receiving && selected.version === 'v2');
     await p.goto(file + '#' + sample);
     await p.waitForFunction(() => receiving && selected.version === 'v2');
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
-    assert.equal(await p.evaluate(() => fullLink(selected)), 'https://whatfour.org/#' + sample);
+    assert.equal(await p.evaluate(() => fullLink(selected)), 'https://mapfold.org/#' + sample);
     await p.goto(file + '#' + sample.replace('5RX', '5R2'));
     await p.waitForSelector('#move[open]');
     assert.equal(await p.evaluate(() => receiving), false);
-    await p.goto(file + '#' + v0);
-    await p.waitForFunction(() => receiving && selected.words === 'silver.river.paper.boat');
-    await p.goto(file + '#v1/silver.river.paper.boat/9C3XGW4F+5RX');
+    await p.goto(file + '#' + globalTower);
+    await p.waitForFunction(() => receiving && selected.words === 'playpen.paperboy.valet.hedgehog');
+    await p.goto(file + '#v2/playpen.paperboy.valet.hedgehog/9C3XGW4F+5RX');
     await p.waitForSelector('#move[open]');
     assert.equal(await p.evaluate(() => receiving), false);
     await p.goto('about:blank');
@@ -178,17 +186,17 @@ function scan(b) {
     await p.click('#shareBtn');
     await p.click('#embed');
     await p.waitForSelector('#webExample img');
-    assert((await p.inputValue('#webSource')).includes('https://whatfour.org/#' + sample));
+    assert((await p.inputValue('#webSource')).includes('https://mapfold.org/#' + sample));
     console.log(
-      'Map, archived data and codecs, card QR, recipient, immutable pin, v0/v1/v2 and invalid links passed',
+      'Map, archived data and codecs, card QR, recipient, immutable pin, v2/v2g and invalid links passed',
     );
     if (prod && process.env.WHATFOUR_LEGACY_ORIGIN) {
-      for (const s of [v0, v1, oldTower, sample]) {
+      for (const s of [globalTower, globalOther, sample]) {
         await p.goto(old + '#' + s);
         await p.waitForFunction((w) => receiving && selected.words === w, s.split('/')[1]);
         assert.equal(await p.evaluate(() => selected.plus), s.split('/')[2]);
       }
-      console.log('Legacy origin v0, v1 and v2 passed');
+      console.log('Legacy origin v2 and v2g passed');
     }
     assert.deepEqual(errors, []);
     console.log('PASS', root);

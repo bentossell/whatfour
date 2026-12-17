@@ -66,7 +66,7 @@
         <button class="ico" id="locate" title="Find me" aria-label="Find me">
           <i data-i="gps"></i>
         </button>
-        <button class="ico" id="sat" title="Satellite" aria-label="Satellite" aria-pressed="false">
+        <button class="ico" id="sat" title="Satellite" aria-label="Satellite" aria-pressed="false" hidden disabled>
           <i data-i="layers"></i>
         </button>
       </div>
@@ -389,6 +389,10 @@
         Check the pin before travelling. A misheard word can take you somewhere else. Share the full link
         or card when you can. Don’t use WhatFour for emergencies.
       </p>
+      <p>
+        This site is provided “as is”, without warranty of any kind. WhatFour is an independent open
+        project and is not affiliated with or endorsed by any other mapping or addressing service.
+      </p>
       <button id="offline" class="option">
         <i data-i="download"></i>
         Save the offline converter
@@ -417,17 +421,14 @@
           The coordinates mark its centre. Your phone’s GPS can be less precise.
         </p>
         <p>
-          Every cell has an original address (v0). Where possible, WhatFour now gives you a four-word
-          scene with a fixed order (v2). Tower Bridge is
+          Every cell has a global four-word address (v2g). Where possible, WhatFour gives you a
+          fixed-order four-word scene (v2). Tower Bridge is
           <strong>salty.blackbird.flings.chocolates</strong>
-          . Its earlier scene (v1),
-          <strong>bubbly.beavers.push.buttercups</strong>
-          , still takes you to the same spot.
+          .
         </p>
         <button id="switchWords" class="option" hidden></button>
-        <button id="switchOlder" class="option" hidden></button>
         <p>
-          The new scenes cover about 91% of the world’s population in a
+          The scenes cover about 91% of the world’s population in a
           <a
             href="https://doi.org/10.2905/2ff68a52-5b5b-4a22-8f40-c41da8332cfe"
             target="_blank"
@@ -435,16 +436,16 @@
           >
             2025 population model
           </a>
-          . That’s a share of people, not land. Elsewhere you’ll see the earlier scene or original words.
-          Saved addresses keep their meanings.
+          . That’s a share of people, not land. Elsewhere you’ll see the global four-word address. Saved
+          addresses keep their meanings.
         </p>
       </details>
       <details>
         <summary>What if I say it wrong?</summary>
         <p>
-          Each word in a v2 scene has its own position. Rearrange them and the address won’t work. Older
-          v0 and v1 addresses can point somewhere else if you reorder the words. A shared link checks the
-          words against a separate Plus Code.
+          Each word in a v2 scene has its own position. Rearrange them and the address won’t work. Global
+          (v2g) addresses reject any swap of two words, though other reorderings can point somewhere
+          else. A shared link checks the words against a separate Plus Code.
         </p>
         <p>
           Over the phone, ask for the town or a nearby landmark and read the words back. Even similar
@@ -489,8 +490,8 @@
         <summary>What stays on my device?</summary>
         <p>
           The words, coordinates and QR code are calculated on your device. The saved converter needs no
-          internet. The map and search do. OpenFreeMap or Esri sees the area in view. Photon receives
-          place searches. There are no WhatFour analytics.
+          internet. The map and search do. Apple Maps (or OpenFreeMap as fallback) sees the area in view,
+          and Apple Maps or Photon receives place searches. There are no WhatFour analytics.
         </p>
         <p>
           The part after # in a shared link isn’t sent in the page request. Anyone with the link or card
@@ -523,12 +524,12 @@
     </dialog>
     <dialog id="spec">
       <div class="head">
-        <h2>WhatFour v0, v1 &amp; v2</h2>
+        <h2>WhatFour v2 &amp; v2g</h2>
         <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
       </div>
       <p>
-        Save all three address formats, the JavaScript and Python readers, tests, licences and change
-        rules. The full website source is also on
+        Save both address formats, the JavaScript and Python readers, tests, licences and change rules.
+        The full website source is also on
         <a href="https://github.com/bentossell/whatfour" rel="noopener noreferrer" target="_blank">
           GitHub
         </a>
@@ -541,11 +542,7 @@
       <hr class="line" />
       <button class="option" id="getWords">
         <i data-i="download"></i>
-        Original word list (v0)
-      </button>
-      <button class="option" id="getScenes">
-        <i data-i="download"></i>
-        Scene lists &amp; tile index (v1)
+        Global word list (v2g)
       </button>
       <button class="option" id="getGrammar">
         <i data-i="download"></i>

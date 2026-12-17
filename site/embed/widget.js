@@ -83,7 +83,7 @@ function addressParts({ plus, words, version }, opts, { accent, font, ink, secon
     ? `<div style="font:500 16px/1.4 ${font};color:${ink};letter-spacing:-.35px;overflow-wrap:anywhere;margin:5px 0 0">${words.split('.').join(dot)}</div>`
     : '';
   const pinLink = showWords
-    ? `<a href="https://whatfour.org/#${version}/${words}/${plus}" rel="noopener noreferrer" target="_blank" style="color:${secondary};text-decoration:underline;text-underline-offset:3px;font:400 12px/20px ${font}">View pin ↗</a>`
+    ? `<a href="https://mapfold.org/#${words}/${plus}" rel="noopener noreferrer" target="_blank" style="color:${secondary};text-decoration:underline;text-underline-offset:3px;font:400 12px/20px ${font}">View pin ↗</a>`
     : '';
   return { sub, pinLink };
 }

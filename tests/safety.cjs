@@ -10,8 +10,8 @@ const file = (name) => pathToFileURL(path.resolve(__dirname, '../dist', name + '
 const tower = '9C3XGW4F+5RX';
 const scene = 'salty.blackbird.flings.chocolates';
 const address = `v2/${scene}/${tower}`;
-const earlier = 'bubbly.beavers.push.buttercups';
-const other = 'v1/donkeys.pour.jet.prints/9C3XGV6G+HXX';
+const globalTower = 'playpen.paperboy.valet.hedgehog';
+const other = 'v2g/graphics.ride.blockade.breaking/9C3XGV6G+HXX';
 
 async function verify(browser) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -39,7 +39,11 @@ async function verify(browser) {
   };
   async function checkPolicy() {
     const policy = await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    assert.match(policy, /(?:^|; )script-src(?: 'sha256-[\w+/=]+')+(?:;|$)/);
+    assert.match(
+      policy,
+      /(?:^|; )script-src(?: 'sha256-[\w+/=]+')+(?: https:\/\/cdn\.apple-mapkit\.com)?(?:;|$)/,
+    );
+    assert(!policy.includes('arcgisonline.com'), 'Esri must not appear in CSP');
     assert(policy.includes("base-uri 'none'") && policy.includes("form-action 'none'"));
   }
   async function cannotExport() {
@@ -56,21 +60,21 @@ async function verify(browser) {
   assert(await p.isVisible('#move[open]'));
   await cannotExport();
   for (const hash of [
-    '#%20' + earlier,
-    '#' + earlier + '%20',
+    '#%20' + globalTower,
+    '#' + globalTower + '%20',
     '#%20' + scene,
-    '#silver.river.paper.boat',
+    '#mounted.ropes.jeep.spices',
   ]) {
     await load(hash);
     assert(await p.isVisible('#guard[open]'), hash);
     await cannotExport();
   }
   await load('');
-  await p.fill('#q', '# ' + earlier);
+  await p.fill('#q', '# ' + globalTower);
   await p.press('#q', 'Enter');
   await p.waitForSelector('#guard[open]');
   await p.click('#guardMap');
-  assert.equal(await p.evaluate(() => selected.words), earlier);
+  assert.equal(await p.evaluate(() => selected.words), globalTower);
   await p.fill('#q', 'salty.blackbird.flings');
   await p.press('#q', 'Enter');
   assert.match(await p.innerText('#search'), /No match/);
@@ -158,13 +162,13 @@ async function verify(browser) {
   });
   await p.waitForFunction(() => entrance?.width === 20);
   await p.keyboard.press('Escape');
-  for (const id of ['switchWords', 'switchOlder', 'switchWords']) {
+  for (const expectedVersion of ['v2g', 'v2']) {
     await p.click('#brand');
-    if (!(await p.isVisible('#' + id))) await p.locator('#about summary').first().click();
-    await p.click('#' + id);
+    if (!(await p.isVisible('#switchWords'))) await p.locator('#about summary').first().click();
+    await p.click('#switchWords');
     assert.deepEqual(
-      await p.evaluate(() => [selected.plus, custom, $('note').value, entrance?.width]),
-      [tower, 'Gate', 'Knock twice', 20],
+      await p.evaluate(() => [selected.version, selected.plus, custom, $('note').value, entrance?.width]),
+      [expectedVersion, tower, 'Gate', 'Knock twice', 20],
     );
   }
   await load('#' + other);

@@ -57,7 +57,7 @@ const live = process.argv.includes('--live'),
         const ev = p.waitForEvent('download');
         await p.click('#getArchive');
         const download = await ev;
-        assert.equal(download.suggestedFilename(), 'whatfour-v0-v1-v2.json');
+        assert.equal(download.suggestedFilename(), 'whatfour-v2.json');
         const archive = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
         assert.deepEqual(Object.keys(archive.files), require('../scripts/archive-files.json'));
         assert.deepEqual(archive.sha256, await p.evaluate(() => ARCHIVE.sha256));
