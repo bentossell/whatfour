@@ -296,10 +296,8 @@
       </p>
       <p>
         WhatFour is a free, non-commercial project by
-        <a href="https://www.bentossell.com/" target="_blank" rel="noopener noreferrer"
-          >Ben Tossell</a
-        >
-        . No ads, accounts or subscriptions.
+        <a href="https://www.bentossell.com/" target="_blank" rel="noopener noreferrer">Ben Tossell</a>.
+        No ads, accounts or subscriptions.
       </p>
       <p class="caution">
         Check the pin before travelling. A misheard word can take you somewhere else. Share the full
@@ -334,17 +332,14 @@
             href="https://github.com/google/open-location-code"
             target="_blank"
             rel="noopener noreferrer"
-          >
-            Plus Code
-          </a>
+          >Plus Code</a>
           grid a four-word address. At this precision a cell is about 2.8 m tall and up to 3.5 m
           across. The coordinates mark its centre. Your phone’s GPS can be less precise.
         </p>
         <p>
           Every cell has a global four-word address (v2g). Where possible, WhatFour gives you a
           fixed-order four-word scene (v2). Tower Bridge is
-          <strong>salty.blackbird.flings.chocolates</strong>
-          .
+          <strong>salty.blackbird.flings.chocolates</strong>.
         </p>
         <button id="switchWords" class="option" hidden></button>
         <p>
@@ -353,10 +348,8 @@
             href="https://doi.org/10.2905/2ff68a52-5b5b-4a22-8f40-c41da8332cfe"
             target="_blank"
             rel="noopener noreferrer"
-          >
-            2025 population model
-          </a>
-          . That’s a share of people, not land. Elsewhere you’ll see the global four-word address.
+          >2025 population model</a>.
+          That’s a share of people, not land. Elsewhere you’ll see the global four-word address.
           Saved addresses keep their meanings.
         </p>
       </details>
@@ -375,8 +368,9 @@
       <details>
         <summary>Can I build my own version?</summary>
         <p>
-          Yes. You can build a compatible tool, even a commercial one, without asking us or using
-          our servers. WhatFour itself stays free and non-commercial.
+          Yes. You can build a compatible tool, even a commercial one, without asking us, API keys
+          or our servers. Everything converts locally from the frozen word lists. WhatFour itself
+          stays free and non-commercial.
         </p>
         <p>
           The
@@ -384,19 +378,14 @@
             href="https://github.com/bentossell/whatfour"
             target="_blank"
             rel="noopener noreferrer"
-          >
-            source code
-          </a>
+          >source code</a>
           is open. Our software uses Apache 2.0. Our original specification and vocabulary
           contributions use CC0. The population indexes require attribution under CC BY 4.0. See the
           <a
             href="https://github.com/bentossell/whatfour/blob/main/RIGHTS.md"
             target="_blank"
             rel="noopener noreferrer"
-          >
-            licences and credits
-          </a>
-          .
+          >licences and credits</a>.
         </p>
         <p>
           This is a public specification, not a ratified standard. You can
@@ -404,9 +393,7 @@
             href="https://github.com/bentossell/whatfour/issues"
             target="_blank"
             rel="noopener noreferrer"
-          >
-            propose a change
-          </a>
+          >propose a change</a>
           or volunteer to preserve a copy. We still need independent maintainers and archive
           custodians.
         </p>
@@ -459,12 +446,10 @@
         <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
       </div>
       <p>
-        Save both address formats, the JavaScript and Python readers, tests, licences and change
-        rules. The full website source is also on
-        <a href="https://github.com/bentossell/whatfour" rel="noopener noreferrer" target="_blank">
-          GitHub
-        </a>
-        .
+        Save both address formats, the JavaScript and Python readers, test vectors, licences and
+        change rules. Everything converts locally with no API keys or servers. The full website
+        source is on
+        <a href="https://github.com/bentossell/whatfour" rel="noopener noreferrer" target="_blank">GitHub</a>.
       </p>
       <button class="option" id="getArchive">
         <i data-i="download"></i>
@@ -474,19 +459,25 @@
       <button class="option" id="getWords">
         <i data-i="download"></i>
         Global word list (v2g)
+        <small>3,600 words</small>
       </button>
       <button class="option" id="getGrammar">
         <i data-i="download"></i>
         Scene grammar (v2)
+        <small>3,981 words</small>
       </button>
       <button class="option" id="getTiles">
         <i data-i="download"></i>
         Tile index (v2)
+        <small>6.6M tiles</small>
       </button>
       <button class="option" id="getCore">
         <i data-i="download"></i>
         Reference code
+        <small>whatfour.js</small>
       </button>
+      <hr class="line" />
+      <p class="specLabel">Specification &amp; licences</p>
       <pre id="src"></pre>
     </dialog>
     <script id="codec">/*CORE*/</script>
