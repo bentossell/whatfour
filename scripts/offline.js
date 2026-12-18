@@ -20,8 +20,10 @@ function specification(files) {
     .join('\n');
 }
 function converter(files, hashes) {
+  const faviconTag = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(files['site/favicon.svg'].trim())}">`;
   const parts = {
-    '<!--LOGO-->': files['site/brand.svg'].trim(),
+    '<!--FAVICON-->': faviconTag,
+    '<!--LOGO-->': files['site/logo.svg'].trim(),
     '/*CORE*/': ['src/global-v2.js', 'src/paired-v2.js']
       .map((name) => files[name])
       .join('\n'),

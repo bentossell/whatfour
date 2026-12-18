@@ -155,8 +155,9 @@ p {
   letter-spacing: -0.04em;
 }
 .wordmark svg {
-  width: 23px;
-  height: auto;
+  display: block;
+  width: auto;
+  height: 26px;
 }
 .pages {
   display: flex;

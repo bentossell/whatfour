@@ -21,10 +21,11 @@ const host = (text) => {
     .replaceAll(`href="${origin}/pin"`, `href="${origin}/pin.html"`)
     .replaceAll(`href="${origin}/embed"`, `href="${origin}/embed.html"`);
 };
-const logo = require('fs')
-  .readFileSync(__dirname + '/brand.svg', 'utf8')
-  .trim();
-const favicon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(logo.replaceAll('currentColor', '#2456f5'))}">`;
+const fs = require('node:fs');
+const mark = fs.readFileSync(__dirname + '/brand.svg', 'utf8').trim();
+const logo = fs.readFileSync(__dirname + '/logo.svg', 'utf8').trim();
+const faviconSvg = fs.readFileSync(__dirname + '/favicon.svg', 'utf8').trim();
+const favicon = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(faviconSvg)}"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 function head(path, description) {
   return host(
     `${favicon}\n<link rel="canonical" href="https://whatfour.org${path}"><meta name="description" content="${description}"><meta property="og:site_name" content="WhatFour"><meta property="og:title" content="WhatFour · ${description}"><meta property="og:description" content="Share a precise location, a note and a QR code. No app or account required.">`,
@@ -43,4 +44,4 @@ function scriptHashes(html) {
   if (!scripts.length) throw Error('No inline scripts found');
   return scripts.join(' ');
 }
-module.exports = { logo, head, host, selfHosted, origin, permalinkOrigin, scriptHashes };
+module.exports = { logo, mark, faviconSvg, head, host, selfHosted, origin, permalinkOrigin, scriptHashes };

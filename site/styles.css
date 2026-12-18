@@ -157,9 +157,9 @@ header > * {
   padding: 4px;
 }
 .brand svg {
-  width: 26px;
-  height: 26px;
-  color: var(--blue);
+  display: block;
+  width: auto;
+  height: 25px;
 }
 .ico {
   color: var(--muted);
@@ -244,16 +244,9 @@ header #brand {
   user-select: none;
 }
 header #brand svg {
-  width: 22px;
-  height: auto;
-}
-header #brand span {
   display: block;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  margin-top: -2px;
+  width: auto;
+  height: 25px;
 }
 .searchbar,
 #more {
@@ -915,8 +908,8 @@ dialog[open] {
   header #brand {
     margin-left: 3px;
   }
-  header #brand span {
-    font-size: 17px;
+  header #brand svg {
+    height: 22px;
   }
   .searchbar {
     width: var(--unit);

@@ -8,6 +8,7 @@
       content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src SCRIPT_HASHES"
     />
     <title>WhatFour · Offline converter</title>
+    <!--FAVICON-->
     <style>
       :root {
         color-scheme: light dark;
@@ -38,6 +39,11 @@
         font-size: 24px;
         font-weight: 500;
         letter-spacing: -0.02em;
+      }
+      h1 svg {
+        height: 26px;
+        width: auto;
+        display: block;
       }
       form {
         display: flex;
@@ -94,9 +100,9 @@
     </style>
   </head>
   <body>
-    <h1>
-      <strong style="display: inline-flex; width: 26px; vertical-align: middle"><!--LOGO--></strong>
-      <span style="font-weight: 700; letter-spacing: -0.04em">whatfour</span> · Offline converter
+    <h1 style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <span style="display: inline-flex; height: 26px"><!--LOGO--></span>
+      <span style="color: var(--secondary); font-weight: 400; font-size: 18px">Offline converter</span>
     </h1>
     <p>
       Enter a WhatFour link, four words, a full 11-character Plus Code, or latitude and longitude.

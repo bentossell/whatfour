@@ -31,6 +31,8 @@
   "build.cjs",
   "site/branding.cjs",
   "site/brand.svg",
+  "site/logo.svg",
+  "site/favicon.svg",
   "site/converter.html",
   "licenses/qr-license.txt",
   "licenses/Lucide.txt",
