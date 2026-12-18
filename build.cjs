@@ -167,7 +167,7 @@ const policy = [
   'worker-src blob:',
   "style-src 'self' 'unsafe-inline'",
   `font-src data:${hasMapkit ? ' https://*.apple-mapkit.com' : ''}`,
-  `img-src data: blob:${appleDomains} https://tiles.openfreemap.org`,
+  `img-src 'self' data: blob:${appleDomains} https://tiles.openfreemap.org`,
   `connect-src${appleDomains} https://tiles.openfreemap.org https://photon.komoot.io blob: data:`,
 ].join('; ');
 fs.writeFileSync(

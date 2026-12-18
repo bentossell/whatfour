@@ -144,7 +144,11 @@ let selected = null,
   appleLoaded = false,
   appleTapAC = null,
   targetZoom = null,
-  targetZoomUntil = 0,
+  targetZoomAnchor = null,
+  appliedZoom = null,
+  appleZooming = false,
+  appleZoomTimer = null,
+  appleRegionRaf = 0,
   qrSpot = null,
   qrFrame = 0,
   maplibrePromise = null,
@@ -288,6 +292,22 @@ function appleRegionFor(lat, lng, z, off = [0, 0]) {
     new mapkit.CoordinateSpan(latDelta, lngDelta),
   );
 }
+function appleAnchor(off) {
+  const [w, h] = appleViewSize(),
+    reg = appleMap.region,
+    lat = Math.max(-85, Math.min(85, reg.center.latitude - (off[1] / h) * reg.span.latitudeDelta)),
+    lng =
+      ((((reg.center.longitude + (off[0] / w) * reg.span.longitudeDelta + 180) % 360) + 360) %
+        360) -
+      180;
+  return [lat, lng];
+}
+function resetAppleZoom() {
+  clearTimeout(appleZoomTimer);
+  appleZoomTimer = null;
+  targetZoom = targetZoomAnchor = appliedZoom = null;
+  appleZooming = false;
+}
 function appleZoom() {
   if (!appleMap) return 15;
   const [w] = appleViewSize();
@@ -296,6 +316,7 @@ function appleZoom() {
 function focusSpot(z, animate = !motion.matches) {
   if (!map || $('card').hidden || !selected) return;
   if (mapProvider === 'apple' && appleMap) {
+    resetAppleZoom();
     // MapKit hybrid imagery stops at 18. Asking for a tighter region makes
     // MapKit adjust the viewport again after the animation.
     const region = appleRegionFor(
@@ -424,13 +445,13 @@ function grid() {
     }
     if (receiving || z < 17.8) return clearAppleGrid();
     const reg = appleMap.region,
-      x = reg.center.longitude - reg.span.longitudeDelta / 2 - 0.0004,
-      r = reg.center.longitude + reg.span.longitudeDelta / 2 + 0.0004,
-      y = reg.center.latitude - reg.span.latitudeDelta / 2 - 0.0004,
-      t = reg.center.latitude + reg.span.latitudeDelta / 2 + 0.0004,
+      x = reg.center.longitude - reg.span.longitudeDelta / 2 - 0.00005,
+      r = reg.center.longitude + reg.span.longitudeDelta / 2 + 0.00005,
+      y = reg.center.latitude - reg.span.latitudeDelta / 2 - 0.00005,
+      t = reg.center.latitude + reg.span.latitudeDelta / 2 + 0.00005,
       pale = satellite,
       opacity = Math.max(0.02, z >= 20 ? 0.18 : z >= 18.7 ? 0.12 : ((z - 17.8) / 0.9) * 0.12);
-    const maxLines = 160;
+    const maxLines = 200;
     const cStart = Math.floor(x * 32000),
       cEnd = Math.floor(r * 32000),
       rStart = Math.floor(y * 40000),
@@ -713,7 +734,9 @@ function startAppleMap(token) {
     appleGridKey = '';
     appleArrival = [];
     appleLoaded = false;
-    targetZoom = null;
+    cancelAnimationFrame(appleRegionRaf);
+    appleRegionRaf = 0;
+    resetAppleZoom();
     map = null;
     mapProvider = null;
     startMapLibre();
@@ -746,16 +769,33 @@ function startAppleMap(token) {
         showsPointsOfInterest: true,
         mapType: satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard,
       });
+      const applyTargetZoom = () => {
+        if (targetZoom === null || !appleMap) return;
+        const off = offset();
+        const [lat, lng] = targetZoomAnchor || appleAnchor(off);
+        const animate = !motion.matches;
+        appliedZoom = targetZoom;
+        appleZooming = animate;
+        clearTimeout(appleZoomTimer);
+        appleZoomTimer = animate
+          ? setTimeout(() => {
+              appleZooming = false;
+            }, 700)
+          : null;
+        appleMap.setRegionAnimated(appleRegionFor(lat, lng, targetZoom, off), animate);
+        if (!animate) {
+          resetAppleZoom();
+          grid();
+        }
+      };
       const stepZoom = (delta) => {
-        const c = appleMap.center;
         const max = satellite ? 18 : 20.5;
-        const now = performance.now();
-        const base = targetZoom !== null && now < targetZoomUntil ? targetZoom : appleZoom();
+        const base = targetZoom !== null ? targetZoom : appleZoom();
         const next = Math.max(1.5, Math.min(max, base + delta));
         if (Math.abs(next - base) < 0.01) return;
+        if (targetZoom === null) targetZoomAnchor = appleAnchor(offset());
         targetZoom = next;
-        targetZoomUntil = now + 450;
-        appleMap.setRegionAnimated(appleRegionFor(c.latitude, c.longitude, next), !motion.matches);
+        if (!appleZooming) applyTargetZoom();
       };
       map = {
         areTilesLoaded: () => appleLoaded,
@@ -783,9 +823,41 @@ function startAppleMap(token) {
         grid();
         updateFix();
       };
+      const watchAppleRegion = () => {
+        appleRegionRaf = 0;
+        if (!appleMap) return;
+        const z = appleZoom();
+        applePinEl?.classList.toggle('tight', z >= 18);
+        if (z < 17.8 && appleSpot) {
+          appleMap.removeOverlay(appleSpot);
+          appleSpot = null;
+        }
+        appleRegionRaf = requestAnimationFrame(watchAppleRegion);
+      };
+      appleMap.addEventListener('region-change-start', () => {
+        // Clear stale viewport-clipped grid lines immediately so zooming out or panning
+        // never leaves a shrinking grid square around the pin.
+        clearAppleGrid();
+        if (!appleRegionRaf) appleRegionRaf = requestAnimationFrame(watchAppleRegion);
+      });
       appleMap.addEventListener('region-change-end', () => {
-        if (performance.now() >= targetZoomUntil) targetZoom = null;
+        if (appleRegionRaf) {
+          cancelAnimationFrame(appleRegionRaf);
+          appleRegionRaf = 0;
+        }
+        clearTimeout(appleZoomTimer);
+        appleZoomTimer = null;
+        appleZooming = false;
         markReady();
+        if (
+          targetZoom !== null &&
+          targetZoom !== appliedZoom &&
+          Math.abs(appleZoom() - targetZoom) > 0.08
+        ) {
+          applyTargetZoom();
+          return;
+        }
+        resetAppleZoom();
         grid();
       });
       // MapKit JS renders its initial region without always firing region-change-end
@@ -807,9 +879,14 @@ function startAppleMap(token) {
         zoomGuardTimer = null;
         if (appleMap) appleMap.isZoomEnabled = true;
       };
+      mapEl.addEventListener('wheel', resetAppleZoom, {
+        signal: appleTapAC.signal,
+        passive: true,
+      });
       mapEl.addEventListener(
         'pointerdown',
         (e) => {
+          resetAppleZoom();
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           // A second finger may land on the pin, outside the usual map tap target.
           if (!e.isPrimary) {
@@ -902,6 +979,7 @@ $('zoomIn').onclick = () => map?.zoomIn();
 $('zoomOut').onclick = () => map?.zoomOut();
 $('sat').onclick = () => {
   if ($('sat').hidden || $('sat').disabled) return;
+  resetAppleZoom();
   satellite = !satellite;
   $('sat').setAttribute('aria-pressed', satellite);
   $('sat').dataset.tip = satellite ? 'Map' : 'Satellite';
