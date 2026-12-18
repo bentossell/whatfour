@@ -86,15 +86,39 @@ const portable = converter(packageData);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/offline.html', portable);
 if (process.argv.includes('--offline')) process.exit(0);
+const crypto = require('node:crypto');
+const assetDir = 'dist/assets';
+fs.rmSync(assetDir, { recursive: true, force: true });
+fs.mkdirSync(assetDir, { recursive: true });
+function writeAsset(base, ext, content) {
+  const digest = crypto.createHash('sha256').update(content).digest('hex').slice(0, 12);
+  const rel = `assets/${base}.${digest}.${ext}`;
+  fs.writeFileSync('dist/' + rel, content);
+  return rel;
+}
+const archiveAsset = writeAsset('archive', 'js', `var ARCHIVE=${inlineJSON(documentBundle)};\n`);
+const maplibreJsAsset = writeAsset(
+  'maplibre-gl',
+  'js',
+  read(nm + 'maplibre-gl/dist/maplibre-gl.js').replace(/\/\/# sourceMappingURL=.*/g, ''),
+);
+const maplibreCssAsset = writeAsset(
+  'maplibre-gl',
+  'css',
+  read(nm + 'maplibre-gl/dist/maplibre-gl.css'),
+);
 const credits = [
   read('licenses/qr-license.txt'),
   read('licenses/Lucide.txt'),
   require('./scripts/web-notices.cjs'),
 ].join('\n');
 const app =
-  `const ARCHIVE=${inlineJSON(documentBundle)};\nconst WEB_NOTICES=${inlineJSON(credits)};\n` +
+  read(nm + 'qrcode-generator/dist/qrcode.js') +
+  '\n' +
+  `const WEB_NOTICES=${inlineJSON(credits)};\n` +
   `const OFFLINE_SCRIPTS=${inlineJSON(scriptHashes(portable))};\n` +
-  `const MAPKIT_TOKENS=${inlineJSON(mapkitTokens)};\n` +
+  `const MAPLIBRE_ASSETS=${inlineJSON({ js: maplibreJsAsset, css: maplibreCssAsset })};\n` +
+  (hasMapkit ? '' : `var MAPKIT_TOKENS=${inlineJSON(mapkitTokens)};\n`) +
   [
     read('scripts/offline.js'),
     read('pins/pin.js'),
@@ -104,22 +128,24 @@ const app =
       .map(host),
     'route(true);\nstartMap();',
   ].join('\n');
+const appAsset = writeAsset('app', 'js', app);
+const earlyHead = hasMapkit
+  ? '<link rel="preconnect" href="https://cdn.apple-mapkit.com" crossorigin />\n' +
+    `<script>var MAPKIT_TOKENS=${inlineJSON(mapkitTokens)};window.__mapkitBoot=(function(){if(navigator.onLine===false)return null;var h=(location.hostname||'').toLowerCase(),m=MAPKIT_TOKENS.hosts||{},t=(h&&m[h])||'';if(!t&&h)for(var k in m)if(k.startsWith('*.')&&h.endsWith(k.slice(1))&&h.length>k.length-1){t=m[k];break}t=t||MAPKIT_TOKENS.default||'';if(!t)return null;var s=document.createElement('script');s.src='https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js';s.crossOrigin='anonymous';s.async=true;var p=new Promise(function(ok,err){s.onload=function(){ok(t)};s.onerror=err});document.head.append(s);return p})();</script>`
+  : '';
+const scriptsBlock =
+  `<script src="${archiveAsset}" defer></script>\n    <script src="${appAsset}" defer></script>`;
 const html = fill(host(read('site/page.html')).replaceAll('<!--LOGO-->', logo), {
   '<!--HEAD-->': head('/', 'Four words, a QR code and directions for any spot on Earth.'),
+  '<!--EARLY-->': earlyHead,
   '/*CORE*/': codec,
   '/*STYLES*/': read('site/styles.css'),
   '/*PAIRED*/': read('src/paired-v2.js'),
-  '/*APPLICATION*/': app,
+  '<!--SCRIPTS-->': scriptsBlock,
   '/*WEBCSS*/': read('site/embed/panel.css'),
   '<!--WEBSITE-->': read('site/embed/panel.html')
     .replace('Add to your website', 'Embed')
     .replace('<!--MAP_EDIT-->', '<button class="btn" id="editEmbed" aria-expanded="false"><i data-i="pencil"></i>Edit</button>'),
-  '/*QRLIB*/': read(nm + 'qrcode-generator/dist/qrcode.js'),
-  '/*MAPLIB*/': read(nm + 'maplibre-gl/dist/maplibre-gl.js').replace(
-    /\/\/# sourceMappingURL=.*/g,
-    '',
-  ),
-  '/*MAPCSS*/': read(nm + 'maplibre-gl/dist/maplibre-gl.css'),
   INTER64: fs
     .readFileSync(nm + '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
     .toString('base64'),
@@ -134,9 +160,9 @@ const policy = [
   "default-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  `script-src ${scriptHashes(html)}${hasMapkit ? ' https://cdn.apple-mapkit.com' : ''}`,
+  `script-src 'self' ${scriptHashes(html)}${hasMapkit ? ' https://cdn.apple-mapkit.com' : ''}`,
   'worker-src blob:',
-  "style-src 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
   `font-src data:${hasMapkit ? ' https://*.apple-mapkit.com' : ''}`,
   `img-src data: blob:${appleDomains} https://tiles.openfreemap.org`,
   `connect-src${appleDomains} https://tiles.openfreemap.org https://photon.komoot.io blob: data:`,

@@ -41,7 +41,7 @@ async function verify(browser) {
     const policy = await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
     assert.match(
       policy,
-      /(?:^|; )script-src(?: 'sha256-[\w+/=]+')+(?: https:\/\/cdn\.apple-mapkit\.com)?(?:;|$)/,
+      /(?:^|; )script-src(?: 'self')?(?: 'sha256-[\w+/=]+')+(?: https:\/\/cdn\.apple-mapkit\.com)?(?:;|$)/,
     );
     assert(!policy.includes('arcgisonline.com'), 'Esri must not appear in CSP');
     assert(policy.includes("base-uri 'none'") && policy.includes("form-action 'none'"));

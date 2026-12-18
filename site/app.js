@@ -140,12 +140,40 @@ let selected = null,
   appleMe = null,
   appleSpot = null,
   appleGrid = [],
+  appleGridKey = '',
   appleArrival = [],
   appleLoaded = false,
   appleTapAC = null,
+  targetZoom = null,
+  targetZoomUntil = 0,
+  qrSpot = null,
+  qrFrame = 0,
+  maplibrePromise = null,
   marker = null,
   satellite = false,
   ready = false;
+function ensureQR() {
+  if (!selected || qrSpot === selected) return;
+  cancelAnimationFrame(qrFrame);
+  qrFrame = 0;
+  qr($('code'), geo(selected));
+  qrSpot = selected;
+}
+function scheduleQR(s) {
+  cancelAnimationFrame(qrFrame);
+  if (!qrSpot) {
+    qr($('code'), geo(s));
+    qrSpot = s;
+    return;
+  }
+  qrFrame = requestAnimationFrame(() => {
+    qrFrame = 0;
+    if (selected === s && qrSpot !== s) {
+      qr($('code'), geo(s));
+      qrSpot = s;
+    }
+  });
+}
 function makePinNode() {
   const node = document.createElement('div');
   node.className = 'pin';
@@ -169,6 +197,9 @@ function clearSelection() {
   setShared(false);
   visit++;
   selected = null;
+  qrSpot = null;
+  cancelAnimationFrame(qrFrame);
+  qrFrame = 0;
   $('card').hidden = true;
   clearConfirm();
   $('addressStatus').textContent = '';
@@ -212,7 +243,7 @@ function pick(s, name = '', move = true, { keepCard = false, shared = false } = 
   writeAddress(s);
   updateDetails(s, name);
   $('coords').querySelector('span').textContent = coords(s);
-  qr($('code'), geo(s));
+  scheduleQR(s);
   document.title = s.words + ' · WhatFour';
   try {
     // Only incoming links have a fragment. Refresh restores the last editable
@@ -375,14 +406,15 @@ function renderPin() {
 function empty() {
   return { type: 'FeatureCollection', features: [] };
 }
+function clearAppleGrid() {
+  if (appleGrid.length && appleMap) appleMap.removeOverlays(appleGrid);
+  appleGrid = [];
+  appleGridKey = '';
+}
 function grid() {
   if (mapProvider === 'apple' && appleMap) {
     const z = appleZoom();
     applePinEl?.classList.toggle('tight', z >= 18);
-    if (appleGrid.length) {
-      appleMap.removeOverlays(appleGrid);
-      appleGrid = [];
-    }
     // Refresh selected cell box visibility when crossing zoom 17.8
     if (selected && !$('card').hidden) {
       if (z >= 17.8 && !appleSpot && Math.abs(selected.lat) < 85.0511) renderPin();
@@ -391,25 +423,28 @@ function grid() {
         appleSpot = null;
       }
     }
-    if (receiving || z < 17.8) return;
+    if (receiving || z < 17.8) return clearAppleGrid();
     const reg = appleMap.region,
       x = reg.center.longitude - reg.span.longitudeDelta / 2 - 0.0004,
       r = reg.center.longitude + reg.span.longitudeDelta / 2 + 0.0004,
       y = reg.center.latitude - reg.span.latitudeDelta / 2 - 0.0004,
       t = reg.center.latitude + reg.span.latitudeDelta / 2 + 0.0004,
       pale = satellite,
-      opacity = z >= 20 ? 0.18 : z >= 18.7 ? 0.12 : ((z - 17.8) / 0.9) * 0.12,
-      style = new mapkit.Style({
-        strokeColor: pale ? '#fff' : '#1c1c1a',
-        strokeOpacity: Math.max(0.02, opacity),
-        lineWidth: 1,
-      });
+      opacity = Math.max(0.02, z >= 20 ? 0.18 : z >= 18.7 ? 0.12 : ((z - 17.8) / 0.9) * 0.12);
     const maxLines = 160;
     const cStart = Math.floor(x * 32000),
       cEnd = Math.floor(r * 32000),
       rStart = Math.floor(y * 40000),
       rEnd = Math.floor(t * 40000);
-    if (cEnd - cStart + (rEnd - rStart) > maxLines) return;
+    if (cEnd - cStart + (rEnd - rStart) > maxLines) return clearAppleGrid();
+    const key = [cStart, cEnd, rStart, rEnd, pale ? 1 : 0, Math.round(opacity * 100)].join(',');
+    if (key === appleGridKey) return;
+    clearAppleGrid();
+    const style = new mapkit.Style({
+      strokeColor: pale ? '#fff' : '#1c1c1a',
+      strokeOpacity: opacity,
+      lineWidth: 1,
+    });
     for (let i = cStart; i <= cEnd; i++)
       appleGrid.push(
         new mapkit.PolylineOverlay(
@@ -424,6 +459,7 @@ function grid() {
           { style },
         ),
       );
+    appleGridKey = key;
     if (appleGrid.length) appleMap.addOverlays(appleGrid);
     return;
   }
@@ -558,9 +594,43 @@ function dropPin(s) {
   // Step closer from a wide view. At street level keep the map still for fine adjustments.
   if (zoom < 16.75) focusSpot(Math.min(zoom + 2, 17.25));
 }
+function loadMapLibre() {
+  if (typeof maplibregl !== 'undefined') return Promise.resolve();
+  if (maplibrePromise) return maplibrePromise;
+  if (typeof MAPLIBRE_ASSETS === 'undefined' || !MAPLIBRE_ASSETS?.js)
+    return Promise.reject(Error('Missing MapLibre assets'));
+  maplibrePromise = new Promise((resolve, reject) => {
+    if (MAPLIBRE_ASSETS.css && !document.querySelector('link[data-maplibre]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = MAPLIBRE_ASSETS.css;
+      link.dataset.maplibre = '';
+      document.head.append(link);
+    }
+    const script = document.createElement('script');
+    script.src = MAPLIBRE_ASSETS.js;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = (err) => {
+      maplibrePromise = null;
+      reject(err);
+    };
+    document.head.append(script);
+  });
+  return maplibrePromise;
+}
 function startMapLibre() {
   const center = selected || start;
-  if (navigator.onLine === false || typeof maplibregl === 'undefined') return mapFailed();
+  if (navigator.onLine === false) return mapFailed();
+  if (typeof maplibregl === 'undefined') {
+    loadMapLibre().then(
+      () => {
+        if (!map && !ready) startMapLibre();
+      },
+      () => mapFailed(),
+    );
+    return;
+  }
   try {
     mapProvider = 'maplibre';
     $('map').removeAttribute('data-apple');
@@ -648,19 +718,16 @@ function startAppleMap(token) {
     appleTapAC = null;
     appleMap = applePin = applePinEl = appleMe = appleSpot = null;
     appleGrid = [];
+    appleGridKey = '';
     appleArrival = [];
     appleLoaded = false;
+    targetZoom = null;
     map = null;
     mapProvider = null;
     startMapLibre();
   }
   const loadTimer = setTimeout(fallback, 7000);
-  const script = document.createElement('script');
-  script.src = 'https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js';
-  script.crossOrigin = 'anonymous';
-  script.async = true;
-  script.onerror = fallback;
-  script.onload = () => {
+  function bootApple() {
     if (settled || typeof mapkit === 'undefined') return fallback();
     try {
       mapkit.addEventListener('error', () => {
@@ -687,24 +754,25 @@ function startAppleMap(token) {
         showsPointsOfInterest: false,
         mapType: satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard,
       });
+      const stepZoom = (delta) => {
+        const c = appleMap.center;
+        const max = satellite ? 18 : 20.5;
+        const now = performance.now();
+        const base = targetZoom !== null && now < targetZoomUntil ? targetZoom : appleZoom();
+        const next = Math.max(1.5, Math.min(max, base + delta));
+        if (Math.abs(next - base) < 0.01) return;
+        targetZoom = next;
+        targetZoomUntil = now + 450;
+        appleMap.setRegionAnimated(appleRegionFor(c.latitude, c.longitude, next), !motion.matches);
+      };
       map = {
         areTilesLoaded: () => appleLoaded,
         getZoom: () => appleZoom(),
         zoomIn() {
-          const c = appleMap.center;
-          const max = satellite ? 18 : 20.5;
-          if (appleZoom() >= max - 0.01) return;
-          appleMap.setRegionAnimated(
-            appleRegionFor(c.latitude, c.longitude, Math.min(max, appleZoom() + 1)),
-            !motion.matches,
-          );
+          stepZoom(1);
         },
         zoomOut() {
-          const c = appleMap.center;
-          appleMap.setRegionAnimated(
-            appleRegionFor(c.latitude, c.longitude, Math.max(1.5, appleZoom() - 1)),
-            !motion.matches,
-          );
+          stepZoom(-1);
         },
         resize() {},
       };
@@ -724,6 +792,7 @@ function startAppleMap(token) {
         updateFix();
       };
       appleMap.addEventListener('region-change-end', () => {
+        if (performance.now() >= targetZoomUntil) targetZoom = null;
         markReady();
         grid();
       });
@@ -819,7 +888,15 @@ function startAppleMap(token) {
     } catch {
       fallback();
     }
-  };
+  }
+  if (typeof mapkit !== 'undefined') return bootApple();
+  if (window.__mapkitBoot) return window.__mapkitBoot.then(bootApple, fallback);
+  const script = document.createElement('script');
+  script.src = 'https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js';
+  script.crossOrigin = 'anonymous';
+  script.async = true;
+  script.onerror = fallback;
+  script.onload = bootApple;
   document.head.append(script);
 }
 function startMap() {
@@ -1055,8 +1132,17 @@ function search(submitted = false) {
     return;
   }
   if (!submitted) {
-    if (navigator.onLine === false || raw.length < 2) return;
+    if (raw.length < 2) return;
+    const localHits = matchLandmarks(raw);
+    if (localHits.length) renderLandmarkHits(localHits);
+    if (navigator.onLine === false) return;
     const provider = mapProvider === 'apple' ? 'apple' : 'photon';
+    const cached = getCachedSuggestions(provider, raw);
+    if (cached) {
+      if (provider === 'apple') renderAppleSuggestions(cached, raw);
+      else renderPhotonSuggestions(cached, raw, { quiet: true });
+      return;
+    }
     suggestTimer = setTimeout(
       () => {
         suggestTimer = null;
@@ -1064,11 +1150,84 @@ function search(submitted = false) {
         if (provider === 'apple' && typeof mapkit !== 'undefined') suggestApple(raw);
         else findPhoton(raw, { quiet: true });
       },
-      provider === 'apple' ? 160 : 250,
+      provider === 'apple' ? 85 : 180,
     );
     return;
   }
   find(raw);
+}
+let appleSearcher = null;
+const suggestionCache = new Map(),
+  resolvedCache = new Map();
+function cachePut(map, key, value, max = 80) {
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  if (map.size > max) map.delete(map.keys().next().value);
+}
+function getAppleSearcher() {
+  return (appleSearcher ||= new mapkit.Search({ language: 'en' }));
+}
+function searchRegionKey() {
+  const c = appleMap?.region?.center;
+  return c ? Math.round(c.latitude * 2) + ',' + Math.round(c.longitude * 2) : '0,0';
+}
+function suggestionKey(provider, text) {
+  return provider + ':' + (provider === 'apple' ? searchRegionKey() : '') + ':' + text.toLowerCase();
+}
+function getCachedSuggestions(provider, text) {
+  return suggestionCache.get(suggestionKey(provider, text)) || null;
+}
+function renderLandmarkHits(hits) {
+  list.replaceChildren();
+  choices = [];
+  cur = 0;
+  for (const h of hits) {
+    option(h.name, h.city, () => {
+      q.value = '';
+      q.blur();
+      pick(h.spot, h.label);
+    });
+  }
+  if (choices.length) choices[0].classList.add('active');
+}
+function prefetchCompletion(item, label) {
+  if (item.coordinate || resolvedCache.has(label) || typeof mapkit === 'undefined') return;
+  resolvedCache.set(label, null);
+  try {
+    getAppleSearcher().search(
+      item,
+      (err, data) => {
+        const hit = !err && (data?.places || []).find((p) => p.coordinate);
+        if (hit) cachePut(resolvedCache, label, hit.coordinate);
+        else resolvedCache.delete(label);
+      },
+      appleMap?.region ? { region: appleMap.region } : undefined,
+    );
+  } catch {
+    resolvedCache.delete(label);
+  }
+}
+function renderAppleSuggestions(results, text) {
+  list.replaceChildren();
+  choices = [];
+  cur = 0;
+  const seen = new Set();
+  for (const item of results.slice(0, 6)) {
+    const lines = (item.displayLines || []).filter(Boolean),
+      name = lines[0] || text,
+      detail = lines.slice(1).join(', '),
+      label = [name, detail].filter(Boolean).join(', ');
+    if (!name || seen.has(label)) continue;
+    seen.add(label);
+    option(name, detail, () => resolveCompletion(item, label));
+    if (!item.coordinate) {
+      const btn = choices[choices.length - 1];
+      btn.addEventListener('pointerenter', () => prefetchCompletion(item, label), { once: true });
+      btn.addEventListener('focus', () => prefetchCompletion(item, label), { once: true });
+      if (choices.length === 1) prefetchCompletion(item, label);
+    }
+  }
+  if (choices.length) choices[0].classList.add('active');
 }
 function suggestApple(text) {
   const seq = ++searchSeq;
@@ -1077,38 +1236,29 @@ function suggestApple(text) {
       searchSeq++;
     },
   });
+  const key = suggestionKey('apple', text);
   try {
-    const searcher = new mapkit.Search({
-      region: appleMap?.region,
-      language: 'en',
-    });
-    searcher.autocomplete(text, (err, data) => {
-      if (seq !== searchSeq || q.value.trim() !== text) return;
-      if (call === req) call = null;
-      if (err || !data) return findPhoton(text, { quiet: true });
-      list.replaceChildren();
-      choices = [];
-      cur = 0;
-      const seen = new Set();
-      for (const item of (data.results || []).slice(0, 6)) {
-        const lines = (item.displayLines || []).filter(Boolean),
-          name = lines[0] || text,
-          detail = lines.slice(1).join(', '),
-          label = [name, detail].filter(Boolean).join(', ');
-        if (!name || seen.has(label)) continue;
-        seen.add(label);
-        option(name, detail, () => resolveCompletion(item, label));
-      }
-      if (choices.length) choices[0].classList.add('active');
-    });
+    getAppleSearcher().autocomplete(
+      text,
+      (err, data) => {
+        if (seq !== searchSeq || q.value.trim() !== text) return;
+        if (call === req) call = null;
+        if (err || !data) return findPhoton(text, { quiet: true });
+        const results = data.results || [];
+        cachePut(suggestionCache, key, results);
+        renderAppleSuggestions(results, text);
+      },
+      appleMap?.region ? { region: appleMap.region } : undefined,
+    );
   } catch {
     if (call === req) call = null;
     findPhoton(text, { quiet: true });
   }
 }
 function resolveCompletion(item, label) {
-  if (item.coordinate) {
-    const s = four.encode(item.coordinate.latitude, item.coordinate.longitude);
+  const coord = item.coordinate || resolvedCache.get(label);
+  if (coord) {
+    const s = four.encode(coord.latitude, coord.longitude);
     if (s) {
       q.value = '';
       q.blur();
@@ -1125,29 +1275,64 @@ function resolveCompletion(item, label) {
   });
   notice('Finding location…');
   try {
-    const searcher = new mapkit.Search({
-      region: appleMap?.region,
-      language: 'en',
-    });
-    searcher.search(item, (err, data) => {
-      if (seq !== searchSeq) return;
-      if (call === req) call = null;
-      const placeHit = (data?.places || []).find((p) => p.coordinate);
-      if (err || !placeHit) return find(label);
-      const s = four.encode(placeHit.coordinate.latitude, placeHit.coordinate.longitude);
-      if (!s) return find(label);
-      q.value = '';
-      q.blur();
-      pick(s, label);
-    });
+    getAppleSearcher().search(
+      item,
+      (err, data) => {
+        if (seq !== searchSeq) return;
+        if (call === req) call = null;
+        const placeHit = (data?.places || []).find((p) => p.coordinate);
+        if (err || !placeHit) return find(label);
+        cachePut(resolvedCache, label, placeHit.coordinate);
+        const s = four.encode(placeHit.coordinate.latitude, placeHit.coordinate.longitude);
+        if (!s) return find(label);
+        q.value = '';
+        q.blur();
+        pick(s, label);
+      },
+      appleMap?.region ? { region: appleMap.region } : undefined,
+    );
   } catch {
     if (call === req) call = null;
     find(label);
   }
 }
+function renderPhotonSuggestions(items, text, { quiet = false } = {}) {
+  list.replaceChildren();
+  choices = [];
+  cur = 0;
+  const seen = new Set();
+  for (const f of items) {
+    const p = f.properties,
+      [lng, lat] = f.geometry.coordinates,
+      s = four.encode(lat, lng);
+    if (!s) continue;
+    const name =
+      p.name ||
+      [p.housenumber, p.street].filter(Boolean).join(' ') ||
+      p.city ||
+      p.country ||
+      text;
+    const detail = [
+      ...new Set([p.city || p.county || p.state, p.country].filter((x) => x && x !== name)),
+    ].join(', ');
+    const label = [name, detail].filter(Boolean).join(', ');
+    if (seen.has(label)) continue;
+    seen.add(label);
+    option(name, detail || s.plus, () => {
+      q.value = '';
+      q.blur();
+      pick(s, label);
+    });
+  }
+  if (!choices.length && !quiet) notice('No places found. Try adding the city or country.');
+  else if (choices.length) choices[0].classList.add('active');
+}
 async function findPhoton(text, { quiet = false } = {}) {
   if (!quiet) q.value = text;
   clearResults();
+  const key = suggestionKey('photon', text);
+  const cached = suggestionCache.get(key);
+  if (cached) return renderPhotonSuggestions(cached, text, { quiet });
   const req = (call = new AbortController());
   if (!quiet) notice('Searching places…');
   try {
@@ -1156,37 +1341,10 @@ async function findPhoton(text, { quiet = false } = {}) {
       { signal: req.signal },
     );
     if (!r.ok) throw Error();
-    const items = (await r.json()).features;
+    const items = (await r.json()).features || [];
     if (req.signal.aborted || (quiet && q.value.trim() !== text)) return;
-    list.replaceChildren();
-    choices = [];
-    cur = 0;
-    let seen = new Set();
-    for (const f of items) {
-      const p = f.properties,
-        [lng, lat] = f.geometry.coordinates,
-        s = four.encode(lat, lng);
-      if (!s) continue;
-      const name =
-        p.name ||
-        [p.housenumber, p.street].filter(Boolean).join(' ') ||
-        p.city ||
-        p.country ||
-        text;
-      const detail = [
-        ...new Set([p.city || p.county || p.state, p.country].filter((x) => x && x !== name)),
-      ].join(', ');
-      const label = [name, detail].filter(Boolean).join(', ');
-      if (seen.has(label)) continue;
-      seen.add(label);
-      option(name, detail || s.plus, () => {
-        q.value = '';
-        q.blur();
-        pick(s, label);
-      });
-    }
-    if (!choices.length && !quiet) notice('No places found. Try adding the city or country.');
-    else if (choices.length) choices[0].classList.add('active');
+    cachePut(suggestionCache, key, items);
+    renderPhotonSuggestions(items, text, { quiet });
   } catch {
     if (!req.signal.aborted && !quiet) {
       list.replaceChildren();
@@ -1208,37 +1366,37 @@ function find(text) {
   });
   notice('Searching places…');
   try {
-    const searcher = new mapkit.Search({
-      region: appleMap?.region,
-      language: 'en',
-    });
-    searcher.search(text, (err, data) => {
-      if (seq !== searchSeq) return;
-      if (call === req) call = null;
-      if (err || !data) return findPhoton(text);
-      list.replaceChildren();
-      const seen = new Set();
-      for (const p of (data.places || []).slice(0, 6)) {
-        if (!p.coordinate) continue;
-        const s = four.encode(p.coordinate.latitude, p.coordinate.longitude);
-        if (!s) continue;
-        const name = p.name || p.formattedAddress || text;
-        const detail =
-          p.formattedAddress && p.formattedAddress !== name
-            ? p.formattedAddress
-            : [
-                ...new Set(
-                  [p.locality, p.administrativeArea, p.country].filter((x) => x && x !== name),
-                ),
-              ].join(', ');
-        const label = [name, detail].filter(Boolean).join(', ');
-        if (seen.has(label)) continue;
-        seen.add(label);
-        option(name, detail || s.plus, () => pick(s, label));
-      }
-      if (!choices.length) notice('No places found. Try adding the city or country.');
-      else choices[0].classList.add('active');
-    });
+    getAppleSearcher().search(
+      text,
+      (err, data) => {
+        if (seq !== searchSeq) return;
+        if (call === req) call = null;
+        if (err || !data) return findPhoton(text);
+        list.replaceChildren();
+        const seen = new Set();
+        for (const p of (data.places || []).slice(0, 6)) {
+          if (!p.coordinate) continue;
+          const s = four.encode(p.coordinate.latitude, p.coordinate.longitude);
+          if (!s) continue;
+          const name = p.name || p.formattedAddress || text;
+          const detail =
+            p.formattedAddress && p.formattedAddress !== name
+              ? p.formattedAddress
+              : [
+                  ...new Set(
+                    [p.locality, p.administrativeArea, p.country].filter((x) => x && x !== name),
+                  ),
+                ].join(', ');
+          const label = [name, detail].filter(Boolean).join(', ');
+          if (seen.has(label)) continue;
+          seen.add(label);
+          option(name, detail || s.plus, () => pick(s, label));
+        }
+        if (!choices.length) notice('No places found. Try adding the city or country.');
+        else choices[0].classList.add('active');
+      },
+      appleMap?.region ? { region: appleMap.region } : undefined,
+    );
   } catch {
     if (call === req) call = null;
     findPhoton(text);
@@ -1335,6 +1493,7 @@ function resetPhoto() {
 }
 function renderCard() {
   if (!selected || $('card').hidden) return;
+  ensureQR();
   const c = document.createElement('canvas');
   c.width = 1440;
   c.height = entrance ? 1264 : 824;
@@ -1432,6 +1591,7 @@ $('more').onclick = () => {
   modal('menu');
 };
 $('qr').onclick = () => {
+  ensureQR();
   $('largeQR').src = $('code').toDataURL('image/png');
   $('copyQR').hidden = !navigator.clipboard?.write || !window.ClipboardItem;
   modal('qrView');

@@ -212,7 +212,7 @@ function bindPin(node) {
       origin: pinPoint(selected),
       spot: selected,
       dragging: false,
-      lastUpdate: 0,
+      lastWords: selected.words,
     };
     window.addEventListener('blur', cancel);
     window.addEventListener('pointerdown', secondFinger, true);
@@ -263,16 +263,14 @@ function bindPin(node) {
     if (!Number.isFinite(press.lat) || Math.abs(press.lat) >= 85.0511) return null;
     return four.encode(press.lat, press.lng);
   }
-  function preview(now) {
+  function preview() {
     if (!press) return;
     press.frame = 0;
-    if (now - press.lastUpdate < 80) {
-      press.frame = requestAnimationFrame(preview);
-      return;
-    }
-    press.lastUpdate = now;
     const s = currentCell();
-    if (s && s.words !== phrase.textContent) writeAddress(s, true);
+    if (s && s.words !== press.lastWords) {
+      press.lastWords = s.words;
+      writeAddress(s, true);
+    }
   }
   node.addEventListener('pointermove', (e) => {
     if (e.pointerId !== press?.id) return;

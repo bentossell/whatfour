@@ -6,10 +6,14 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
-const prefix = 'const ARCHIVE=';
-const start = html.indexOf(prefix);
-assert(start >= 0);
-const archive = JSON.parse(html.slice(start + prefix.length, html.indexOf(';\n', start)));
+const assetMatch = html.match(/src="(assets\/archive\.[0-9a-f]+\.js)"/);
+const source = assetMatch
+  ? fs.readFileSync(path.join(root, 'dist', assetMatch[1]), 'utf8')
+  : html;
+const prefixMatch = source.match(/(?:const|var) ARCHIVE=/);
+assert(prefixMatch);
+const start = prefixMatch.index + prefixMatch[0].length;
+const archive = JSON.parse(source.slice(start, source.indexOf(';\n', start)));
 assert.deepEqual(Object.keys(archive.files), require('../scripts/archive-files.json'));
 for (const [name, body] of Object.entries(archive.files))
   assert.equal(body, fs.readFileSync(path.join(root, name), 'utf8'), name);

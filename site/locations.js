@@ -44,12 +44,38 @@ function showPlace(label) {
   $('placeArea').textContent = area || '';
   $('placeLine').title = label;
 }
-const landmarks = destinations.map(([name, city, lat, lng, zoom]) => ({
-  label: name + ', ' + city,
-  spot: four.encode(lat, lng),
-  zoom,
-}));
+const foldText = (s) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const landmarks = destinations.map(([name, city, lat, lng, zoom]) => {
+  const label = name + ', ' + city;
+  return {
+    name,
+    city,
+    label,
+    key: foldText(label),
+    spot: four.encode(lat, lng),
+    zoom,
+  };
+});
 const landmarkByCode = new Map(landmarks.map((l) => [l.spot.plus, l]));
+function matchLandmarks(raw) {
+  const qNorm = foldText(raw);
+  if (qNorm.length < 2) return [];
+  const prefix = [],
+    rest = [];
+  for (const l of landmarks) {
+    if (l.key.startsWith(qNorm)) prefix.push(l);
+    else if (l.key.includes(qNorm)) rest.push(l);
+  }
+  return prefix.concat(rest).slice(0, 4);
+}
+const appleLabelCache = new Map(),
+  appleLabelInflight = new Map();
+let appleGeocoder = null;
+const appleLabelKey = (s) => s.lat.toFixed(3) + ',' + s.lng.toFixed(3);
 function updateDetails(s, name) {
   clearTimeout(labelTimer);
   pendingLabel = null;
@@ -63,6 +89,10 @@ function updateDetails(s, name) {
   if (landmark) return showPlace(landmark.label);
   if (s.plus === start.plus) return showPlace('Tower Bridge, London');
   if (name && name !== 'Selected spot') return showPlace(name);
+  if (mapProvider === 'apple') {
+    const cached = appleLabelCache.get(appleLabelKey(s));
+    if (cached) return showPlace(cached);
+  }
   showPlace('Dropped pin');
   pendingLabel = s;
   if (ready && mapProvider === 'apple') labelFromApple();
@@ -81,12 +111,8 @@ $('shuffle').onclick = () => {
   q.value = '';
   q.blur();
   pick(target.spot, target.label, false);
-  // A world-spanning pan at building zoom is disorienting. Cut to the site,
-  // then ease in slightly for context, never flying through intermediate cities.
-  if (map) {
-    if (!motion.matches && ready) focusSpot(target.zoom - 0.55, false);
-    focusSpot(target.zoom, ready && !motion.matches);
-  }
+  // Cut straight to the destination zoom so MapKit only fetches one tile zoom level.
+  if (map) focusSpot(target.zoom, false);
   if (!motion.matches)
     $('shuffle').firstElementChild.animate(
       [
@@ -103,28 +129,56 @@ $('shuffle').onclick = () => {
 function labelFromApple() {
   const s = pendingLabel;
   if (!s) return;
+  const key = appleLabelKey(s);
+  const cached = appleLabelCache.get(key);
+  if (cached) {
+    showPlace(cached);
+    pendingLabel = null;
+    return;
+  }
+  const apply = (label) => {
+    if (label && selected === s && pendingLabel === s) {
+      showPlace(label);
+      pendingLabel = null;
+    }
+  };
+  const inflight = appleLabelInflight.get(key);
+  if (inflight) {
+    inflight.then(apply);
+    return;
+  }
   labelTimer = setTimeout(() => {
     if (s !== selected || s !== pendingLabel || !navigator.onLine) return;
-    try {
-      const point = new mapkit.Coordinate(+s.lat.toFixed(3), +s.lng.toFixed(3));
-      const geocoder = new mapkit.Geocoder({ language: 'en' });
-      geocoder.reverseLookup(point, (err, data) => {
-        if (err || selected !== s || pendingLabel !== s) return;
-        const hit = data?.results?.[0];
-        if (!hit) return;
-        // Do not infer a building or house number from a rounded coordinate.
-        const local = hit.thoroughfare || hit.subLocality || hit.locality;
-        const area = [hit.locality, hit.administrativeArea, hit.country].find(
-          (v) => v && v !== local,
-        );
-        const label = [local, area].filter(Boolean).join(', ');
-        if (label) showPlace(label);
-        pendingLabel = null;
-      });
-    } catch {
-      /* The pin still works if the map service is unavailable. */
-    }
-  }, 300);
+    const req = new Promise((resolve) => {
+      try {
+        const point = new mapkit.Coordinate(+s.lat.toFixed(3), +s.lng.toFixed(3));
+        const geocoder = (appleGeocoder ||= new mapkit.Geocoder({ language: 'en' }));
+        geocoder.reverseLookup(point, (err, data) => {
+          const hit = !err && data?.results?.[0];
+          if (!hit) return resolve('');
+          // Do not infer a building or house number from a rounded coordinate.
+          const local = hit.thoroughfare || hit.subLocality || hit.locality;
+          const area = [hit.locality, hit.administrativeArea, hit.country].find(
+            (v) => v && v !== local,
+          );
+          const label = [local, area].filter(Boolean).join(', ');
+          if (label) {
+            if (appleLabelCache.size >= 400)
+              appleLabelCache.delete(appleLabelCache.keys().next().value);
+            appleLabelCache.set(key, label);
+          }
+          resolve(label);
+        });
+      } catch {
+        resolve('');
+      }
+    });
+    appleLabelInflight.set(key, req);
+    req.then((label) => {
+      appleLabelInflight.delete(key);
+      apply(label);
+    });
+  }, 180);
 }
 
 // OpenFreeMap: use names already present in the visible vector tiles. No

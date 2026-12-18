@@ -1365,6 +1365,18 @@ body:has(#card.dragging) :is(#card, header, .tools) {
   width: 50px;
   height: 54px;
 }
+#map .pin.tight {
+  pointer-events: none;
+}
+#map .pin.tight svg {
+  pointer-events: auto;
+}
+#map .pin.tight:before {
+  pointer-events: auto;
+  bottom: -2px;
+  width: 32px;
+  height: 34px;
+}
 #map .pin svg {
   position: relative;
   transform-origin: 50% 100%;

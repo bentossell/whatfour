@@ -31,13 +31,15 @@ function head(path, description) {
   );
 }
 function scriptHashes(html) {
-  const scripts = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g), ([, source]) => {
-    const hash = require('node:crypto')
-      .createHash('sha256')
-      .update(source.replace(/\r\n?/g, '\n'))
-      .digest('base64');
-    return `'sha256-${hash}'`;
-  });
+  const scripts = Array.from(html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))
+    .filter(([, attrs]) => !/\bsrc\s*=/i.test(attrs))
+    .map(([, , source]) => {
+      const hash = require('node:crypto')
+        .createHash('sha256')
+        .update(source.replace(/\r\n?/g, '\n'))
+        .digest('base64');
+      return `'sha256-${hash}'`;
+    });
   if (!scripts.length) throw Error('No inline scripts found');
   return scripts.join(' ');
 }
