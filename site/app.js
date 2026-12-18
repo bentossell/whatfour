@@ -1072,6 +1072,176 @@ function notice(text) {
   p.textContent = text;
   list.append(p);
 }
+// UI-only UK/US spelling helpers. The codecs remain strict (SPEC.md); these
+// tables only suggest unambiguous orthographic twins after decoding fails.
+const V2_SPELLING = {
+  coloured: 'colored',
+  colouring: 'coloring',
+  colourful: 'colorful',
+  harbor: 'harbour',
+  harbours: 'harbors',
+  neighbor: 'neighbour',
+  parlours: 'parlors',
+  armor: 'armour',
+  armoured: 'armored',
+  favorite: 'favourite',
+  laborer: 'labourer',
+  centres: 'centers',
+  theater: 'theatre',
+  theatres: 'theaters',
+  grey: 'gray',
+  catalogs: 'catalogues',
+  cataloged: 'catalogued',
+  cataloging: 'cataloguing',
+  traveller: 'traveler',
+  travelling: 'traveling',
+  labelled: 'labeled',
+  labelling: 'labeling',
+  modelled: 'modeled',
+  modelling: 'modeling',
+  councilor: 'councillor',
+  jeweller: 'jeweler',
+  jewelled: 'jeweled',
+  organises: 'organizes',
+  organized: 'organised',
+  organising: 'organizing',
+  recognizes: 'recognises',
+  recognizing: 'recognising',
+  appetisers: 'appetizers',
+  aluminum: 'aluminium',
+  donut: 'doughnut',
+  doughnuts: 'donuts',
+  ploughs: 'plows',
+  chequered: 'checkered',
+  cosy: 'cozy',
+  yoghurts: 'yogurts',
+  omelettes: 'omelets',
+  aeroplane: 'airplane',
+  wooly: 'woolly',
+};
+const V2G_SPELLING = {
+  colour: 'color',
+  coloured: 'colored',
+  colourful: 'colorful',
+  flavour: 'flavor',
+  harbour: 'harbor',
+  neighbour: 'neighbor',
+  parlour: 'parlor',
+  vapour: 'vapor',
+  armour: 'armor',
+  armoured: 'armored',
+  labour: 'labor',
+  labourer: 'laborer',
+  saviour: 'savior',
+  rigour: 'rigor',
+  centre: 'center',
+  theatre: 'theater',
+  fibre: 'fiber',
+  litre: 'liter',
+  metre: 'meter',
+  sabre: 'saber',
+  gray: 'grey',
+  catalogue: 'catalog',
+  traveller: 'traveler',
+  modelling: 'modeling',
+  panelling: 'paneling',
+  dialling: 'dialing',
+  jeweller: 'jeweler',
+  jewellery: 'jewelry',
+  artefact: 'artifact',
+  chilli: 'chili',
+  kerb: 'curb',
+  doughnut: 'donut',
+  mouldy: 'moldy',
+  moustache: 'mustache',
+  pyjamas: 'pajamas',
+  pedlar: 'peddler',
+  programme: 'program',
+  sulphur: 'sulfur',
+  chequers: 'checkers',
+  yoghurt: 'yogurt',
+  omelette: 'omelet',
+  aeroplane: 'airplane',
+  wooly: 'woolly',
+  liquorice: 'licorice',
+  mollusc: 'mollusk',
+};
+function spellingSuggestion(t) {
+  if (t.includes('/') || t.includes('+')) return null;
+  const words = t.toLowerCase().split(/[.\s]+/).filter(Boolean);
+  if (words.length !== 4) return null;
+  const hits = [];
+  for (const [version, map] of [
+    ['v2', V2_SPELLING],
+    ['v2g', V2G_SPELLING],
+  ]) {
+    const changed = [];
+    const mapped = words.map((w, i) => {
+      const next =
+        version === 'v2' && i === 2 && w === 'colors'
+          ? 'colours'
+          : version === 'v2' && i === 3 && w === 'colours'
+            ? 'colors'
+            : map[w];
+      if (!next) return w;
+      changed.push(i);
+      return next;
+    });
+    if (!changed.length) continue;
+    const spot = four.decode(mapped.join('.'));
+    if (spot && spot.version === version) hits.push({ spot, words: mapped, changed: new Set(changed) });
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+function spellingOption(hit) {
+  const head = document.createElement('div');
+  head.className = 'suggestHead';
+  head.textContent = 'Did you mean this spelling?';
+  list.append(head);
+
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'suggestRow active';
+
+  const body = document.createElement('span');
+  const phrase = document.createElement('span');
+  phrase.className = 'suggestWords';
+  hit.words.forEach((word, i) => {
+    const unit = document.createElement('span');
+    unit.className = 'wordUnit';
+    if (hit.changed.has(i)) {
+      const hl = document.createElement('span');
+      hl.className = 'wordSwap';
+      hl.textContent = word;
+      unit.append(hl);
+    } else {
+      unit.append(word);
+    }
+    if (i < hit.words.length - 1) {
+      const dot = document.createElement('span');
+      dot.className = 'wordDot';
+      dot.textContent = '.';
+      unit.append(dot);
+    }
+    phrase.append(unit);
+  });
+  body.append(phrase);
+
+  const sm = document.createElement('small');
+  sm.textContent = (landmarkByCode.get(hit.spot.plus)?.name || coords(hit.spot)) + ' · ' + hit.spot.plus;
+  body.append(sm);
+
+  b.append(body);
+  b.insertAdjacentHTML('beforeend', icon('arrow'));
+  b.onclick = () => {
+    clearResults();
+    q.value = '';
+    q.blur();
+    checkWords(hit.spot, hit.spot.words);
+  };
+  choices.push(b);
+  list.append(b);
+}
 function move() {
   $('guidance').textContent =
     'Paste the coordinates or a link to a specific map pin. You can also select the spot on the map.';
@@ -1196,6 +1366,11 @@ function search(submitted = false) {
       q.value = '';
       checkWords(s, t);
     } else option(s.words, coords(s) + ' · ' + s.plus, () => checkWords(s, t), 'grid');
+    return;
+  }
+  const suggestion = spellingSuggestion(t);
+  if (suggestion) {
+    spellingOption(suggestion);
     return;
   }
   if (

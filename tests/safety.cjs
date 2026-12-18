@@ -96,6 +96,32 @@ async function verify(browser) {
   await p.press('#q', 'Enter');
   assert.match(await p.innerText('#search'), /No match/);
   await p.press('#q', 'Escape');
+  // UI-only UK/US spelling suggestion: strict codec stays untouched, no silent jump
+  assert.equal(await p.evaluate(() => four.decode('stage.empress.colouring.mattresses')), null);
+  await p.fill('#q', 'stage.empress.colouring.mattresses');
+  assert.equal(await p.locator('#results .suggestHead').textContent(), 'Did you mean this spelling?');
+  assert.deepEqual(await p.locator('#results .wordSwap').allTextContents(), ['coloring']);
+  assert.equal(await p.locator('#results .suggestRow small').textContent(), 'Colosseum · 8FHJVFRR+3VQ');
+  assert.equal(await p.evaluate(() => selected.words), globalTower);
+  await p.click('#results .suggestRow');
+  await p.waitForSelector('#guard[open]');
+  await p.click('#guardMap');
+  assert.equal(await p.evaluate(() => selected.words), 'stage.empress.coloring.mattresses');
+  await p.fill('#q', 'calm.captain.visits.catalogs');
+  assert.deepEqual(await p.locator('#results .wordSwap').allTextContents(), ['catalogues']);
+  await p.fill('#q', 'colour.harbour.jewellery.theatre');
+  assert.deepEqual(await p.locator('#results .wordSwap').allTextContents(), [
+    'color',
+    'harbor',
+    'jewelry',
+    'theater',
+  ]);
+  await p.fill('#q', 'calm.pilot.follows.airplanes');
+  assert.equal(await p.locator('#results .suggestHead').count(), 0);
+  await p.fill('#q', 'stage.empress.colourr.mattresses');
+  assert.equal(await p.locator('#results .suggestHead').count(), 0);
+  assert.match(await p.innerText('#search'), /No match/);
+  await p.press('#q', 'Escape');
   await p.goto(file('index') + '#%20' + scene);
   await p.waitForSelector('#guard[open]');
   await cannotExport();

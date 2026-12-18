@@ -237,6 +237,42 @@ header > * {
 #results .active {
   background: var(--soft);
 }
+#results .suggestHead {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 5px 10px 3px;
+}
+#results .suggestRow {
+  justify-content: space-between;
+  align-items: center;
+}
+#results .suggestRow > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: normal;
+}
+#results .suggestWords {
+  display: block;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+#results .wordUnit {
+  display: inline-block;
+  white-space: nowrap;
+}
+#results .wordSwap {
+  background: rgb(36 86 245 / 0.09);
+  color: #1a47d8;
+  padding: 0 4px 1px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+#results .wordDot {
+  color: rgb(28 28 26 / 0.36);
+  padding: 0 1px;
+}
 header #brand {
   gap: 7px;
   padding: 0;
