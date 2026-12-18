@@ -14,7 +14,17 @@
   </head>
   <body>
     <header>
-      <div class="brand" id="brand"><!--LOGO--><span>WhatFour</span></div>
+      <div class="brand" id="brand"><!--LOGO--><span>whatfour</span></div>
+      <button
+        class="ico"
+        id="shuffle"
+        aria-label="Explore a random landmark"
+        data-tip="Surprise me"
+        data-key="S"
+        data-side="bottom"
+      >
+        <i data-i="shuffle"></i>
+      </button>
       <div class="searchbar">
         <form id="search" role="search">
           <div id="field">
@@ -28,12 +38,20 @@
               placeholder="Find a place or four words"
               enterkeyhint="search"
             />
+            <kbd class="slash" aria-hidden="true">/</kbd>
             <button id="submit" aria-label="Search"><i data-i="arrow"></i></button>
           </div>
           <div id="results" aria-live="polite"></div>
         </form>
       </div>
-      <button id="more" aria-label="Menu" aria-haspopup="dialog" aria-controls="menu">
+      <button
+        id="more"
+        aria-label="Menu"
+        aria-haspopup="dialog"
+        aria-controls="menu"
+        data-tip="Menu"
+        data-side="bottom"
+      >
         <i data-i="menu"></i>
       </button>
     </header>
@@ -42,7 +60,6 @@
       <button id="saveBtn" aria-haspopup="dialog"><i data-i="card"></i>Create a card</button>
       <button id="toWeb" aria-haspopup="dialog"><i data-i="html"></i>Embed</button>
       <hr />
-      <button id="places" aria-pressed="false"><i data-i="layers"></i>Places on map</button>
       <button id="aboutBtn" aria-haspopup="dialog"><i data-i="info"></i>About WhatFour</button>
     </dialog>
     <div id="fallback">
@@ -53,22 +70,25 @@
     </div>
     <div id="map" aria-label="Choose a spot on the map" hidden></div>
     <aside class="tools">
-      <div class="shuffleGroup">
-        <button class="ico" id="shuffle" aria-label="Explore a random landmark" aria-describedby="shuffleTip">
-          <i data-i="shuffle"></i>
-        </button>
-        <span id="shuffleTip" role="tooltip">Surprise me</span>
-      </div>
+      <div class="shuffleSlot" hidden></div>
       <div>
-        <button class="ico" id="locate" title="Find me" aria-label="Find me">
+        <button
+          class="ico"
+          id="locate"
+          aria-label="Find me"
+          data-tip="Find me"
+          data-key="F"
+          data-side="left"
+        >
           <i data-i="gps"></i>
         </button>
         <button
           class="ico"
           id="sat"
-          title="Satellite"
           aria-label="Satellite"
           aria-pressed="false"
+          data-tip="Satellite"
+          data-side="left"
           hidden
           disabled
         >
@@ -76,10 +96,24 @@
         </button>
       </div>
       <div class="zoom">
-        <button id="zoomIn" class="ico" title="Zoom in" aria-label="Zoom in">
+        <button
+          id="zoomIn"
+          class="ico"
+          aria-label="Zoom in"
+          data-tip="Zoom in"
+          data-key="+"
+          data-side="left"
+        >
           <i data-i="plus"></i>
         </button>
-        <button id="zoomOut" class="ico" title="Zoom out" aria-label="Zoom out">
+        <button
+          id="zoomOut"
+          class="ico"
+          aria-label="Zoom out"
+          data-tip="Zoom out"
+          data-key="−"
+          data-side="left"
+        >
           <i data-i="minus"></i>
         </button>
       </div>
@@ -90,39 +124,58 @@
       </div>
       <div class="spot">
         <div class="main">
-          <button id="words" class="phrase" title="Copy four words"></button>
+          <button
+            id="words"
+            class="phrase"
+            data-tip="Copy four words"
+            data-key="C"
+            data-side="right"
+          ></button>
           <div class="copyHint" aria-hidden="true"><i data-i="copy"></i></div>
           <div class="copied" aria-hidden="true"><i data-i="check"></i></div>
         </div>
       </div>
       <div class="announce" role="status" id="addressStatus"></div>
-      <div class="row actions">
-        <button class="btn primary" id="copyLink" title="Copy map link" aria-label="Copy map link">
+      <div class="split">
+        <button id="copyLink" data-tip="Copy link" data-key="L" data-side="bottom">
           <i data-i="link"></i>Copy link
         </button>
-        <button class="btn" id="goBtn" aria-haspopup="dialog">
-          <i data-i="dir"></i>Directions
-        </button>
         <button
-          id="qr"
-          class="scan"
-          title="Open QR code"
-          aria-label="Open QR code"
-          aria-haspopup="dialog"
+          id="shareMore"
+          aria-label="More ways to share"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="shareMenu"
+          data-tip="More options"
+          data-side="bottom"
         >
-          <canvas id="code"></canvas>
+          <i data-i="down"></i>
         </button>
+        <div id="shareMenu" role="menu" aria-label="More ways to share" hidden>
+          <button role="menuitem" id="wordsCopy"><i data-i="copy"></i>Copy four words</button>
+          <button role="menuitem" id="gpsCopy" data-label="Copy coordinates">
+            <i data-i="globe"></i>Coordinates<span class="value"></span>
+          </button>
+          <button role="menuitem" id="plusCopy" data-label="Copy Plus Code">
+            <i data-i="plusCode"></i>Plus Code<span class="value"></span>
+          </button>
+          <hr />
+          <button role="menuitem" id="goBtn" aria-haspopup="dialog">
+            <i data-i="dir"></i>Directions…
+          </button>
+          <button role="menuitem" id="qr" aria-haspopup="dialog">
+            <i data-i="qr"></i>Show QR code
+          </button>
+          <hr />
+          <button role="menuitem" id="cardBtn" aria-haspopup="dialog">
+            <i data-i="card"></i>Create a card
+          </button>
+          <button role="menuitem" id="embedBtn" aria-haspopup="dialog">
+            <i data-i="html"></i>Embed on a website
+          </button>
+        </div>
       </div>
-      <div id="details">
-        <button id="gpsCopy" type="button" title="Copy coordinates">
-          <span class="mark" aria-hidden="true"><i data-i="globe"></i><i data-i="check"></i></span>
-          <span class="value"></span>
-        </button>
-        <button id="plusCopy" type="button" title="Copy Plus Code">
-          <span class="mark" aria-hidden="true"><i data-i="plusCode"></i><i data-i="check"></i></span>
-          <span class="value"></span>
-        </button>
-      </div>
+      <canvas id="code" hidden></canvas>
     </main>
 
     <dialog id="qrView" aria-labelledby="qrTitle">
@@ -131,7 +184,7 @@
         <button data-x class="ico" aria-label="Close"><i data-i="x"></i></button>
       </div>
       <img id="largeQR" alt="GPS coordinates" />
-      <button id="coords" aria-label="Copy coordinates" title="Copy coordinates">
+      <button id="coords" aria-label="Copy coordinates" data-tip="Copy coordinates" data-side="bottom">
         <span></span><i data-i="copy"></i>
       </button>
       <div class="row">
@@ -436,7 +489,6 @@
       </button>
       <pre id="src"></pre>
     </dialog>
-    <div role="status" id="toast" hidden></div>
     <script id="codec">/*CORE*/</script>
     <script id="paired">/*PAIRED*/</script>
     <!--SCRIPTS-->

@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5 8.7 2.5l6.6 3L22 2.5v16l-6.7 3-6.6-3-6.7 3Z"/><path d="M8.7 2.8v9.5m0 4.7v1.5m6.6-13V8m0 5v8M2 17l6.7-2.8 6.6-4"/><circle cx="15.3" cy="10.3" r="2.5" fill="currentColor" stroke="none"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 32 35" aria-hidden="true" focusable="false">
+  <style>
+    .wf-tiles { fill: var(--ink, #1c1c1a) }
+    .wf-pin { fill: var(--blue, var(--acc, #2456f5)) }
+    :root[data-sat] .wf-tiles { fill: #fff }
+    :root[data-sat] .wf-pin { fill: #7c9dff }
+    @media (prefers-color-scheme: dark) {
+      svg:root .wf-tiles { fill: #fff }
+      svg:root .wf-pin { fill: #7c9dff }
+    }
+  </style>
+  <g stroke="none">
+    <g class="wf-tiles" fill="#1c1c1a">
+      <rect x="1" width="14" height="14" rx="3.2"/>
+      <rect x="17" width="14" height="14" rx="3.2"/>
+      <rect x="1" y="16" width="14" height="14" rx="3.2"/>
+    </g>
+    <path class="wf-pin" fill="#2456f5" fill-rule="evenodd" d="M18.4 27.2a7 7 0 1 1 11.2 0l-5.12 6.827a.6.6 0 0 1-.96 0Z M24 20a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"/>
+  </g>
+</svg>

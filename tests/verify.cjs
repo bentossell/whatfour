@@ -15,6 +15,11 @@ const prod = process.argv.includes('--live'),
   url = (n) => root + (prod ? n : n + '.html');
 const screenshotDir = projectRoot + '/checks/';
 fs.mkdirSync(screenshotDir, { recursive: true });
+// The card's QR canvas is hidden; read it straight from its pixels.
+async function scanCanvas(p, selector) {
+  const url = await p.$eval(selector, (c) => c.toDataURL('image/png'));
+  return scan(Buffer.from(url.split(',')[1], 'base64'));
+}
 function scan(b) {
   const img = PNG.sync.read(b);
   return jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data;
@@ -139,10 +144,15 @@ function scan(b) {
     assert.equal(await p.innerText('#placeName'), 'Tower Bridge');
     assert.equal(await p.innerText('#placeArea'), 'London');
     assert.equal(await p.innerText('#copyLink'), 'Copy link');
-    for (const [id, text] of [['gpsCopy', '51.5054875, -0.0753906'], ['plusCopy', '9C3XGW4F+5RX']]) {
+    for (const [id, text, note] of [
+      ['gpsCopy', '51.5054875, -0.0753906', 'Coordinates copied'],
+      ['plusCopy', '9C3XGW4F+5RX', 'Plus Code copied'],
+    ]) {
+      await p.click('#shareMore');
       await p.click('#' + id);
       assert.equal(await p.evaluate(() => navigator.clipboard.readText()), text);
-      assert(await p.isVisible('#' + id + '.done'));
+      assert(await p.isHidden('#shareMenu'), 'The menu closes after an item');
+      assert.equal(await p.textContent('.bubble'), note);
     }
     await p.click('#more');
     await p.click('#toWeb');
@@ -157,11 +167,13 @@ function scan(b) {
       'https://whatfour.org/#' + sample,
     );
     assert.equal(await p.locator('dialog[open]').count(), 0);
-    assert.equal(scan(await p.locator('#code').screenshot()), 'geo:51.5054875,-0.0753906');
+    assert.equal(await scanCanvas(p, '#code'), 'geo:51.5054875,-0.0753906');
+    await p.click('#shareMore');
     await p.click('#qr');
     assert.equal(scan(await p.locator('#largeQR').screenshot()), 'geo:51.5054875,-0.0753906');
     await p.click('#coords');
     assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '51.5054875, -0.0753906');
+    await p.keyboard.press('Escape');
     await p.click('#more');
     await p.click('#saveBtn');
     await p.waitForSelector('#png');
@@ -200,10 +212,7 @@ function scan(b) {
       await p.evaluate(() => navigator.clipboard.readText()),
       `https://whatfour.org/#${moved.words}/${moved.plus}`,
     );
-    assert.equal(
-      scan(await p.locator('#code').screenshot()),
-      await p.evaluate(() => geo(selected)),
-    );
+    assert.equal(await scanCanvas(p, '#code'), await p.evaluate(() => geo(selected)));
     await pin.focus();
     await p.keyboard.press('ArrowRight');
     assert.notEqual(await p.evaluate(() => selected.plus), moved.plus);
@@ -216,7 +225,7 @@ function scan(b) {
       timeout: 19500,
     });
     await snap('recipient');
-    for (const selector of ['#brand', '#more', '#words', '#copyLink', '#goBtn', '#qr'])
+    for (const selector of ['#brand', '#more', '#words', '#copyLink', '#shareMore'])
       assert(await p.isVisible(selector), `Shared links must show ${selector}`);
     await p.click('#words');
     assert.equal(await p.evaluate(() => navigator.clipboard.readText()), globalOther.split('/')[0]);
@@ -229,12 +238,14 @@ function scan(b) {
     await p.waitForTimeout(700);
     await p.mouse.click(95, 194);
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGV6G+HXX');
+    await p.click('#shareMore');
     await p.click('#qr');
     assert.equal(
       scan(await p.locator('#largeQR').screenshot()),
       await p.evaluate(() => geo(selected)),
     );
     await p.keyboard.press('Escape');
+    await p.click('#shareMore');
     await p.click('#goBtn');
     assert.equal(await p.locator('#routeList a').count(), 3);
     await p.keyboard.press('Escape');

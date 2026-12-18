@@ -12,7 +12,7 @@ function clearConfirm() {
     linkButton.innerHTML = icon('link') + 'Copy link';
   }
 }
-function copyAddress(asLink) {
+function copyAddress(asLink, anchor) {
   if (!selected || panel.classList.contains('dragging')) return;
   const spot = selected;
   copy(asLink ? fullLink(spot) : spot.words, () => {
@@ -24,11 +24,12 @@ function copyAddress(asLink) {
     } else {
       panel.classList.add('confirmed');
     }
-    $('addressStatus').textContent = asLink ? 'Map link copied' : 'Four words copied';
-    confirmTimer = setTimeout(() => {
-      clearConfirm();
-      $('addressStatus').textContent = '';
-    }, 1100);
+    notify({
+      kind: 'success',
+      title: asLink ? 'Link copied' : 'Four words copied',
+      anchor: anchor || (asLink ? linkButton : phrase),
+    });
+    confirmTimer = setTimeout(clearConfirm, 1100);
   });
 }
 // Preview type may shrink if a longer address needs it, but never grows mid-drag.
@@ -148,7 +149,7 @@ function bindPin(node) {
   node.setAttribute('role', 'button');
   node.ariaLabel = 'Map pin. Arrow keys move one cell. Enter zooms in.';
   node.setAttribute('aria-keyshortcuts', 'ArrowRight ArrowLeft ArrowUp ArrowDown Enter');
-  node.title = 'Drag to move · Click to zoom';
+  node.dataset.tip = 'Drag to move · Click to zoom';
   node.tabIndex = 0;
   const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
   let press = null,
@@ -222,6 +223,8 @@ function bindPin(node) {
     clearResults();
     q.blur();
     clearConfirm();
+    closeShareMenu();
+    closeTip();
     const size = parseFloat(getComputedStyle(phrase).fontSize);
     panel.classList.add('dragging');
     phrase.style.fontSize = Math.min(size, Math.floor(phrase.clientWidth / 10.6)) + 'px';
@@ -317,3 +320,80 @@ function bindPin(node) {
       if (e.pointerId === press?.id) cancel();
     });
 }
+
+// Share menu: the caret beside Copy link. Opens to the right of the card on
+// desktop and upward on phones; the chevron points the way it opens.
+const shareMenu = $('shareMenu'),
+  shareButton = $('shareMore');
+function closeShareMenu(focusButton = false) {
+  if (shareMenu.hidden) return;
+  shareMenu.hidden = true;
+  shareButton.setAttribute('aria-expanded', 'false');
+  if (focusButton) shareButton.focus();
+}
+function openShareMenu() {
+  if (!selected || panel.classList.contains('dragging')) return;
+  closeTip();
+  dropBubble('copy');
+  shareMenu.hidden = false;
+  shareButton.setAttribute('aria-expanded', 'true');
+  if (document.documentElement.hasAttribute('data-kbd'))
+    shareMenu.querySelector('[role=menuitem]').focus();
+}
+shareButton.onclick = () => (shareMenu.hidden ? openShareMenu() : closeShareMenu());
+shareButton.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && !shareMenu.hidden) {
+    e.preventDefault();
+    shareMenu.querySelector('[role=menuitem]').focus();
+  }
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !shareMenu.hidden) {
+    e.preventDefault();
+    closeShareMenu(true);
+  }
+});
+shareMenu.addEventListener('keydown', (e) => {
+  const items = [...shareMenu.querySelectorAll('[role=menuitem]')],
+    i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    items[e.key === 'Home' ? 0 : items.length - 1].focus();
+  } else if (e.key === 'Escape' || e.key === 'Tab') {
+    if (e.key === 'Escape') e.preventDefault();
+    closeShareMenu(e.key === 'Escape');
+  }
+});
+// Every item acts once, then the menu closes.
+shareMenu.addEventListener('click', (e) => {
+  if (e.target.closest('[role=menuitem]')) closeShareMenu();
+});
+addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!e.target.closest?.('#shareMenu, #shareMore')) closeShareMenu();
+  },
+  true,
+);
+$('wordsCopy').onclick = () => copyAddress(false, shareButton);
+$('cardBtn').onclick = () => $('saveBtn').onclick();
+$('embedBtn').onclick = () => $('toWeb').onclick();
+
+// Shuffle lives beside search on desktop and in the tool rail on phones.
+function placeShuffle() {
+  const button = $('shuffle'),
+    slot = document.querySelector('.shuffleSlot');
+  if (phone.matches) {
+    slot.append(button);
+    button.dataset.side = 'left';
+  } else {
+    document.querySelector('.searchbar').before(button);
+    button.dataset.side = 'bottom';
+  }
+  slot.hidden = !phone.matches;
+}
+placeShuffle();
+phone.addEventListener('change', placeShuffle);

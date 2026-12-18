@@ -1,25 +1,6 @@
 const metaButtons = [$('gpsCopy'), $('plusCopy')];
 let pendingLabel = null,
   labelTimer;
-function fitDetails() {
-  const row = $('details');
-  if (!row.clientWidth) return;
-  row.style.removeProperty('--data-size');
-  const size = parseFloat(getComputedStyle(row).getPropertyValue('--data-size'));
-  let scale = 1;
-  for (const b of metaButtons) {
-    const css = getComputedStyle(b);
-    const space =
-      b.clientWidth -
-      b.firstElementChild.offsetWidth -
-      parseFloat(css.gap) -
-      2 * parseFloat(css.paddingLeft);
-    scale = Math.min(scale, (space - 1) / Math.max(1, b.lastElementChild.scrollWidth));
-  }
-  if (scale < 1) row.style.setProperty('--data-size', Math.floor(size * scale * 10) / 10 + 'px');
-}
-new ResizeObserver(fitDetails).observe($('details'));
-document.fonts.ready.then(fitDetails);
 metaButtons.forEach(
   (button, i) =>
     (button.onclick = () => {
@@ -27,13 +8,11 @@ metaButtons.forEach(
       if (!s || panel.classList.contains('dragging')) return;
       copy(i ? s.plus : coords(s), () => {
         if (selected !== s) return;
-        clearConfirm();
-        button.classList.add('done');
-        $('addressStatus').textContent = (i ? 'Plus Code' : 'Coordinates') + ' copied';
-        confirmTimer = setTimeout(() => {
-          clearConfirm();
-          $('addressStatus').textContent = '';
-        }, 1300);
+        notify({
+          kind: 'success',
+          title: (i ? 'Plus Code' : 'Coordinates') + ' copied',
+          anchor: $('shareMore'),
+        });
       });
     }),
 );
@@ -82,9 +61,8 @@ function updateDetails(s, name) {
   metaButtons.forEach((b, i) => {
     const v = i ? s.plus : coords(s);
     b.querySelector('.value').textContent = v;
-    b.setAttribute('aria-label', b.title + ': ' + v);
+    b.setAttribute('aria-label', b.dataset.label + ': ' + v);
   });
-  fitDetails();
   const landmark = landmarkByCode.get(s.plus);
   if (landmark) return showPlace(landmark.label);
   if (s.plus === start.plus) return showPlace('Tower Bridge, London');

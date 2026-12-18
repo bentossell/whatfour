@@ -123,7 +123,7 @@ const app =
     read('scripts/offline.js'),
     read('pins/pin.js'),
     `const destinations=${inlineJSON(JSON.parse(read('site/landmarks.json')))};`,
-    ...['site/app.js', 'site/interaction.js', 'site/locations.js', 'site/embed/widget.js', 'site/embed/panel.js', 'site/embed/map.js']
+    ...['site/app.js', 'site/interaction.js', 'site/locations.js', 'site/feedback.js', 'site/embed/widget.js', 'site/embed/panel.js', 'site/embed/map.js']
       .map(read)
       .map(host),
     'route(true);\nstartMap();',

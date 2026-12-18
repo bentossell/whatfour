@@ -88,6 +88,7 @@ const live = process.argv.includes('--live'),
     await p.touchscreen.tap(132, 190);
     assert.equal(await p.evaluate(() => selected.plus), '9C3XGW4F+5RX');
     assert.equal(await p.evaluate(() => selected.version), 'v2');
+    await p.click('#shareMore');
     await p.click('#goBtn');
     assert.match(
       await p.locator('#routeList a').first().getAttribute('href'),

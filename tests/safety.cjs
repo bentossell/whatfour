@@ -54,7 +54,7 @@ async function verify(browser) {
       assert(await p.isDisabled('#' + id), 'No exports without a valid pin');
       await p.evaluate((id) => $(id).onclick(), id);
       assert.equal(await p.locator('#createCard[open], #website[open]').count(), 0);
-      assert.match(await p.innerText('#toast'), /Choose a spot/);
+      assert.match(await p.innerText('#toasts'), /Choose a spot/);
     }
     await p.keyboard.press('Escape');
   }
@@ -202,7 +202,7 @@ async function verify(browser) {
     );
   }
   await load('#' + other);
-  for (const selector of ['#brand', '#more', '#words', '#copyLink', '#goBtn', '#qr'])
+  for (const selector of ['#brand', '#more', '#words', '#copyLink', '#shareMore'])
     assert(await p.isVisible(selector), `Shared links must show ${selector}`);
   assert.equal(await p.textContent('#words'), other.split('/')[1]);
   await p.emulateMedia({ media: 'print' });

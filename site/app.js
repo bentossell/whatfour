@@ -38,6 +38,8 @@ const icons = {
   dir: 'M12 2 2 12l10 10 10-10zM8.5 14v-3H16m-2.5-2.5L16 11l-2.5 2.5',
   link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5m2 6a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19',
   out: 'M6 18 18 6M6 6h12v12',
+  down: 'm6 9 6 6 6-6',
+  qr: '<rect width="6" height="6" x="3" y="3" rx="1"/><rect width="6" height="6" x="15" y="3" rx="1"/><rect width="6" height="6" x="3" y="15" rx="1"/><path d="M21 15h-3a2 2 0 0 0-2 2v4M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/>',
 };
 function icon(i) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[i][0] === '<' ? icons[i] : '<path d="' + icons[i] + '"/>'}</svg>`;
@@ -47,14 +49,12 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Tab') document.documentElement.dataset.kbd = '';
 });
 addEventListener('pointerdown', () => delete document.documentElement.dataset.kbd, true);
-let toastTimer;
-function toast(msg) {
-  clearTimeout(toastTimer);
-  $('toast').hidden = false;
-  $('toast').textContent = msg;
-  toastTimer = setTimeout(() => ($('toast').hidden = true), 3200);
+// Notices and errors appear as cards (feedback.js). Copies confirm beside the control.
+function toast(msg, kind = 'info', extra = {}) {
+  notify({ kind, title: msg, ...extra });
 }
 function hide() {
+  closeShareMenu();
   document.querySelector('dialog[open]')?.close();
 }
 function modal(id) {
@@ -73,7 +73,7 @@ for (const d of document.querySelectorAll('dialog'))
         d.close();
     }
   };
-async function copy(text, msg) {
+async function copy(text, msg, anchor) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -86,8 +86,7 @@ async function copy(text, msg) {
     if (!ok) return prompt('Copy this address', text);
   }
   if (typeof msg === 'function') return msg();
-  hide();
-  toast(msg);
+  notify({ kind: 'success', title: msg, anchor });
 }
 function download(url, filename) {
   const a = document.createElement('a');
@@ -190,7 +189,7 @@ function setShared(shared) {
   if (receiving) clearArrival();
   receiving = shared;
   const label = shared ? 'Show my distance to the pin' : 'Find me';
-  $('locate').title = label;
+  $('locate').dataset.tip = label;
   $('locate').setAttribute('aria-label', label);
 }
 function clearSelection() {
@@ -507,15 +506,8 @@ function layers() {
     map.setPaintProperty('building', 'fill-color', '#dedbd3');
     map.setPaintProperty('building', 'fill-outline-color', '#99958a');
   }
-  placeLayers.clear();
   for (const layer of map.getStyle().layers) {
     const id = layer.id;
-    if (
-      layer.type === 'symbol' &&
-      layer['source-layer'] === 'poi' &&
-      layer.layout?.visibility !== 'none'
-    )
-      placeLayers.add(id);
     const fill = {
       water: '#a6d7ef',
       park: '#c8e6c0',
@@ -567,7 +559,6 @@ function layers() {
     minzoom: 17.8,
     paint: { 'line-color': '#2456f5', 'line-width': 2 },
   });
-  togglePlaces($('places').getAttribute('aria-pressed') === 'true');
   arrivalLayers();
   renderPin();
   grid();
@@ -635,6 +626,7 @@ function startMapLibre() {
     mapProvider = 'maplibre';
     $('map').removeAttribute('data-apple');
     satellite = false;
+    document.documentElement.removeAttribute('data-sat');
     $('sat').hidden = true;
     $('sat').disabled = true;
     $('sat').setAttribute('aria-pressed', 'false');
@@ -751,7 +743,7 @@ function startAppleMap(token) {
         showsMapTypeControl: false,
         showsScale: mapkit.FeatureVisibility.Hidden,
         colorScheme: mapkit.Map.ColorSchemes.Light,
-        showsPointsOfInterest: false,
+        showsPointsOfInterest: true,
         mapType: satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard,
       });
       const stepZoom = (delta) => {
@@ -912,37 +904,51 @@ $('sat').onclick = () => {
   if ($('sat').hidden || $('sat').disabled) return;
   satellite = !satellite;
   $('sat').setAttribute('aria-pressed', satellite);
+  $('sat').dataset.tip = satellite ? 'Map' : 'Satellite';
+  document.documentElement.toggleAttribute('data-sat', satellite);
   appleMap.mapType = satellite ? mapkit.Map.MapTypes.Hybrid : mapkit.Map.MapTypes.Standard;
   renderPin();
   grid();
   updateFix();
 };
-$('locate').onclick = () => {
+function locate() {
   hide();
-  if (!navigator.geolocation) return toast('Location is unavailable. Paste coordinates instead.');
+  const button = $('locate');
+  if (!navigator.geolocation)
+    return toast('Location is unavailable', 'error', {
+      id: 'locate',
+      value: 'Paste coordinates into search instead.',
+    });
   const pendingVisit = visit;
-  $('locate').disabled = true;
-  $('locate').classList.add('busy');
+  button.disabled = true;
+  button.classList.add('busy');
+  notify({ kind: 'loading', id: 'locate', anchor: button, title: 'Finding you…' });
   const done = () => {
-    $('locate').disabled = false;
-    $('locate').classList.remove('busy');
+    button.disabled = false;
+    button.classList.remove('busy');
   };
   navigator.geolocation.getCurrentPosition(
     ({ coords: c }) => {
       done();
-      if (pendingVisit !== visit) return;
+      if (pendingVisit !== visit) return dismiss('locate');
       if (receiving) return showDistance(c);
       pick(four.encode(c.latitude, c.longitude), 'Current location');
+      notify({ kind: 'success', id: 'locate', anchor: button, title: 'Found you' });
     },
     () => {
       done();
-      if (pendingVisit !== visit) return;
-      toast('Couldn’t find you. Allow location access or paste coordinates.');
+      if (pendingVisit !== visit) return dismiss('locate');
+      toast('Couldn’t find you', 'error', {
+        id: 'locate',
+        value: 'Allow location access, or paste coordinates into search.',
+        action: { label: 'Try again', run: locate },
+      });
     },
     { timeout: 13000, maximumAge: 0, enableHighAccuracy: true },
   );
-};
-$('coords').onclick = () => copy(coords(selected), 'Coordinates copied');
+}
+$('locate').onclick = locate;
+$('coords').onclick = () => copy(coords(selected), 'Coordinates copied', $('coords'));
 $('words').onclick = () => copyAddress(false);
 $('copyLink').onclick = () => copyAddress(true);
 // Search and explicit pin imports
@@ -1550,7 +1556,7 @@ function renderCard() {
   ctx.fillRect(76, 642, 1288, 3);
   label(coords(selected), 76, 748, 42, 400, ink, 925, 'JetBrains');
   ctx.textAlign = 'right';
-  label('WhatFour', 1364, 748, 40, 500, grey);
+  label('whatfour', 1364, 748, 40, 600, grey);
   $('png').src = c.toDataURL('image/png');
 }
 $('note').oninput = renderCard;
@@ -1587,7 +1593,6 @@ addEventListener('beforeprint', () => {
 $('more').onclick = () => {
   $('saveBtn').disabled = $('toWeb').disabled = !selected;
   $('newSpot').hidden = !receiving;
-  $('places').disabled = !ready;
   modal('menu');
 };
 $('qr').onclick = () => {
@@ -1605,7 +1610,10 @@ $('copyQR').onclick = async () => {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     feedback($('copyQR'), 'Copied');
   } catch {
-    feedback($('copyQR'), 'Can’t copy');
+    toast('Can’t copy images here', 'error', {
+      value: 'This browser blocks copying images.',
+      action: { label: 'Save QR', run: () => $('saveQR').click() },
+    });
   }
 };
 function feedback(button, text) {
@@ -1641,28 +1649,30 @@ $('titleInput').oninput = () => {
 };
 $('download').onclick = () => download($('png').src, 'whatfour-' + selected.words + '.png');
 
-const placeLayers = new Set();
-function togglePlaces(enabled) {
-  $('places').setAttribute('aria-pressed', String(enabled));
-  if (mapProvider === 'apple') {
-    appleMap.showsPointsOfInterest = enabled;
-    return;
-  }
-  for (const id of placeLayers)
-    map.setLayoutProperty(id, 'visibility', enabled ? 'visible' : 'none');
-}
-$('places').onclick = () => togglePlaces($('places').getAttribute('aria-pressed') !== 'true');
+// Keyboard shortcuts, shown in tooltips. Ignored while typing, with a modifier,
+// or with a dialog open. The map keeps its own +/- while it has focus.
+const shortcuts = {
+  '/': () => q.focus(),
+  c: () => selected && copyAddress(false),
+  l: () => selected && copyAddress(true),
+  s: () => $('shuffle').click(),
+  f: () => !$('locate').disabled && locate(),
+  d: () => selected && $('goBtn').click(),
+  q: () => selected && $('qr').click(),
+  '+': () => map?.zoomIn(),
+  '=': () => map?.zoomIn(),
+  '-': () => map?.zoomOut(),
+};
 addEventListener('keydown', (e) => {
-  if (
-    e.key === '/' &&
-    !e.metaKey &&
-    !e.ctrlKey &&
-    !document.querySelector('dialog[open]') &&
-    !e.target.matches('input, textarea, select')
-  ) {
-    e.preventDefault();
-    q.focus();
-  }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.target.matches?.('input, textarea, select, [contenteditable]')) return;
+  if (document.querySelector('dialog[open]') || !$('shareMenu').hidden) return;
+  const key = e.key.toLowerCase();
+  if (/^[-+=]$/.test(key) && e.target.closest?.('#map') && !e.target.closest('.pin')) return;
+  const run = shortcuts[key];
+  if (!run) return;
+  e.preventDefault();
+  run();
 });
 
 $('aboutBtn').onclick = () => {
@@ -1853,13 +1863,15 @@ $('goBtn').onclick = () => {
   modal('doorRoutes');
 };
 function showDistance(c) {
-  if (!ready || !map) return toast('Map unavailable. You can still open Directions.');
-  if (Math.abs(c.latitude) > 85.0511) return toast('Your position is outside map coverage.');
+  if (!ready || !map)
+    return toast('Map unavailable', 'error', { id: 'locate', value: 'You can still open Directions.' });
+  if (Math.abs(c.latitude) > 85.0511)
+    return toast('You’re outside map coverage', 'error', { id: 'locate' });
   const point = [c.longitude, c.latitude],
     target = [selected.lng, selected.lat];
   const m = metersBetween(point, target);
   const text = (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m') + ' away';
-  toast(text);
+  notify({ kind: 'success', id: 'locate', anchor: $('locate'), title: text });
   $('locate').dataset.located = '';
   if (mapProvider === 'apple' && appleMap) {
     if (appleMe) appleMap.removeAnnotation(appleMe);
